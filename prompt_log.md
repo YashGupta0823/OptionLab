@@ -327,3 +327,199 @@ These Phase 2 requirements come from my prompt above and change the original SPE
 
 ### My review / decisions
 - _To be completed by me after reviewing the strategy engine._
+
+---
+
+## Prompt 4 — Monte Carlo, Flask API, frontend, local integration (2026-12-02)
+
+### Prompt (verbatim)
+
+```
+Proceed with the remaining core implementation of OptionLab. I want to accelerate development, so complete the Monte Carlo engine, Flask API, and entire frontend in this session rather than stopping after each component.
+
+The existing Black-Scholes and strategy engines are complete, with 199 passing tests. Preserve their functionality. I approve the existing design decisions and sign conventions.
+
+Read SPEC.md and the existing implementation before starting.
+
+**Part A — Monte Carlo simulation**
+
+Implement backend/quant/monte_carlo.py using geometric Brownian motion.
+
+Include:
+- Simulated underlying asset price paths.
+- Configurable number of simulations and random seed.
+- Probability of profit.
+- Expected profit/loss.
+- 95% VaR and CVaR.
+- Distribution of terminal strategy P&L using the existing strategy engine.
+
+Clearly label the drift assumption and explain whether the probabilities are risk-neutral or based on a user-selected expected return. Do not represent model probabilities as guaranteed real-world outcomes.
+
+Add a small number of meaningful tests. Do not spend excessive time creating hundreds of additional tests.
+
+Commit this phase independently.
+
+**Part B — Flask backend**
+
+Implement the API endpoints specified in SPEC.md and complete validation.py.
+
+Requirements:
+- Connect the existing pricing, strategy, and Monte Carlo engines.
+- Validate user inputs.
+- Return clear, helpful errors.
+- Handle unlimited profit/loss safely in JSON.
+- Configure CORS appropriately for eventual GitHub Pages deployment.
+- Include a health endpoint.
+- Add meaningful API integration tests.
+- Limit simulation sizes to prevent excessive resource usage.
+
+Commit this phase independently.
+
+**Part C — Complete frontend**
+
+Build the entire responsive web application using HTML, CSS, vanilla JavaScript, and Plotly.js.
+
+I want this to look like a professional quantitative finance terminal, not a generic AI-generated student dashboard.
+
+Design direction:
+- Dark navy/charcoal background.
+- Clean typography and subtle borders.
+- Green and red for positive and negative P&L.
+- Restrained blue accents.
+- Compact but readable layout.
+- No unnecessary gradients, decorative emojis, or excessive rounded cards.
+- Clear visual hierarchy.
+
+Include three main views or tabs:
+
+1. **Options Pricer**
+   - Interactive spot, strike, expiration, volatility, and interest rate inputs.
+   - Call and put prices.
+   - All five Greeks.
+   - Interactive option P&L chart.
+
+2. **Strategy Builder**
+   - All seven existing strategy presets.
+   - Ability to add, remove, and edit individual legs.
+   - Interactive expiration and mark-to-market P&L charts.
+   - Maximum profit, maximum loss, net premium, and breakevens.
+   - Aggregate Greeks.
+   - Preserve entry premiums when changing scenario inputs.
+
+3. **Monte Carlo Risk**
+   - Configurable simulation parameters.
+   - Simulated underlying price paths.
+   - Terminal P&L distribution histogram.
+   - Probability of profit, expected P&L, VaR, and CVaR.
+
+Include sensible defaults so the application is immediately useful on opening.
+
+Add debounced input updates, protection against stale API responses, loading states, helpful errors, input validation, responsive layouts, and reset controls. Label units clearly.
+
+Include a concise explanation of the mathematical assumptions and limitations somewhere in the interface.
+
+If time permits after the core application is working, add an interactive spot-price versus volatility scenario heatmap. Otherwise, skip it.
+
+Commit this phase independently.
+
+**Part D — Local integration**
+
+Run the complete application locally. Verify the frontend-backend integration, test every major workflow, and run the entire pytest suite.
+
+If browser automation is available, use it to inspect the actual rendered interface and test interactions. If not, state which browser checks I need to perform manually.
+
+Fix any discovered issues.
+
+Append this prompt verbatim to prompt_log.md and record actual implementation decisions, test results, and problems encountered. Do not fabricate human contributions, development time, or testing evidence.
+
+Do not create the GitHub remote or deploy yet. Do not write my personal reflection.
+
+Prioritize delivering a complete, functional, polished MVP over adding unnecessary complexity.
+
+At the end, give me:
+- A concise summary of what was implemented.
+- Test results and Git commit hashes.
+- Exact terminal commands to run the application locally.
+- Anything I need to test manually in my browser.
+- Any remaining bugs or limitations.
+- A recommended section of code for me to personally modify and understand before my oral exam.
+
+Complete all four parts before stopping.
+```
+
+### Decisions stated in my prompt
+- The existing design decisions and sign conventions are approved (cash-flow net premium, max loss as negative P&L).
+- Monte Carlo, API and frontend are completed in one session, with a separate commit for each part.
+
+### What Claude Code did
+
+**Part A — Monte Carlo** (commit `8348a6e`)
+- **Simulation:** exact log-space GBM steps, seeded with `numpy.random.default_rng(seed)`.
+- **Drift:** `drift=None` means risk-neutral (μ = r). A number means a user-assumed real-world drift. The result records which assumption was used (`drift_assumption`), and the module docstring explains that the probabilities are model outputs, not forecasts.
+- **Risk metrics** are computed on the expiry P&L from `strategies.expiry_pnl` (undiscounted, position dollars):
+  - probability of profit (P&L > 0)
+  - mean P&L with its standard error
+  - VaR 95% = 5th-percentile P&L
+  - CVaR 95% = mean of the outcomes at or below VaR
+
+  VaR and CVaR are expressed as P&L values, as SPEC §7 specifies.
+- **Tests:** 17. They cover seed reproducibility, the mean of S_T and the discounted call payoff each within 3 standard errors of theory, probability of profit vs the analytic N(d2) at the breakeven, VaR/CVaR definitions on a known sample, and invalid inputs.
+- **Bug found by a test:** for a bull call spread, more than 5% of outcomes equal the capped max loss exactly. Averaging those identical values came out 1 ulp above the quantile, so CVaR > VaR. Fixed in the implementation by clamping CVaR to ≤ VaR, which holds by definition. The test was not changed.
+
+**Part B — Flask API** (commit `32cd6ea`)
+- **`validation.py`:** field-level checks with the SPEC §6.3 ranges. Errors name the field, e.g. `legs[0].premium`.
+- **Simulation limits:** n_paths 100–10,000, n_steps 1–365, and n_paths × n_steps ≤ 2,000,000. The maximum size took 0.07 s locally, with a 166 KB response.
+- **Endpoints:**
+  - `GET /api/health`
+  - `POST /api/price` (returns call and put)
+  - `GET /api/strategies/presets`
+  - `POST /api/strategy/preset` (new)
+  - `POST /api/strategy/payoff`
+  - `POST /api/strategy/scenario` (new, for the heatmap)
+  - `POST /api/simulate`
+- **Premiums:** a leg sent without a premium is priced once at the request's inputs. A given premium is never changed.
+- **Strict JSON:** a custom JSON provider refuses NaN/Infinity. Unbounded P&L uses the existing `to_dict()` null + flag form.
+- **CORS:** an allow-list from the `ALLOWED_ORIGINS` environment variable (localhost by default), which handles preflight requests.
+- **Request limits:** 64 KB body limit. 400/404/405/413/500 errors are all returned as JSON.
+- **Local serving:** Flask also serves `frontend/` on port 5050. Port 5000 conflicts with AirPlay on macOS.
+- **Display helper:** `plot_spot_grid` was added to `strategies.py`. Grids are for display only; summary values never come from them.
+- **Tests:** 35 API integration tests.
+- **Issues found by tests:**
+  - With Flask's catch-all static route, a GET on a POST-only API route returned 404 instead of 405. Fixed by serving only `/`, `/css/*` and `/js/*`.
+  - A test left a streamed file response open and caused a ResourceWarning. Fixed by closing the response in the test.
+
+**Part C — Frontend** (commit `869a2db`)
+- **Views:** Options Pricer, Strategy Builder (including the spot × volatility heatmap), Monte Carlo Risk, Model Notes (assumptions and limitations).
+- **Visual style:** flat panels separated by 1px rules, monospace tabular numbers, green/red only for P&L sign, one blue accent, no gradients or emojis.
+- **Files:** `api.js` handles requests (`latestOnly()` aborts superseded requests and ignores stale responses). `charts.js` holds the Plotly helpers. `main.js` holds state, inputs, debouncing (150 ms, 300 ms for Monte Carlo) and rendering.
+- **No formulas in the frontend:** the only computations in the browser are unit conversions (days → years, % → decimal). The API was extended to return per-leg model prices and the pricer's breakeven, so no financial formula is computed in JavaScript.
+- **Leg premium rules:**
+  - Changing the scenario (spot, days, volatility, rate) never changes an entry premium.
+  - Editing a leg's type, side or strike reprices that leg at the current inputs, because it is a different contract.
+  - Quantity edits and typed premiums are kept.
+- **Shared market inputs:** the Strategy Builder and Monte Carlo views share one set of market inputs, and their controls stay in sync.
+
+**Part D — Local integration**
+- **pytest:** **252 passed, 0 failed**, also with `-W error`.
+- **Browser automation:** Playwright drove the installed Google Chrome. It was installed in a scratch virtualenv and is not a project dependency. Results:
+  - **50/50 checks passed, with no console errors.** The checks covered:
+    - all three views, every preset, and premiums staying fixed under scenario changes;
+    - leg add/remove/edit, typed premiums, an unlimited-loss short call, and the multiplier;
+    - invalid inputs, reset controls, the 0-day expiry case, and the risk-neutral vs custom drift notice;
+    - seed reproducibility, the path-size cap error, and no horizontal overflow at 400 px width.
+  - **Network-interception checks:** a delayed older response did not overwrite a newer one. An unreachable backend showed "Cannot reach the OptionLab server…" and the app recovered when the backend returned. A server 400 message was displayed to the user.
+  - **Cross-origin setup:** the frontend on a separate static server (:8000) worked against the API (:5050) with no CORS errors. `gunicorn backend.app:app` served the API correctly.
+- **Problems found in the browser and fixed:**
+  1. Favicon 404 in the console. Added an inline SVG favicon.
+  2. Axis ticks showed "$-400". Switched to a `$,.2~f` tick format, which shows "−$400".
+  3. When VaR and CVaR coincide (capped losses), their labels overlapped on the histogram. They are now merged into one label with a background.
+  4. That background then hid parts of the P&L line under the strike labels, leaving visible gaps in the iron-condor chart. Backgrounds are now used only on the histogram labels.
+  5. An extra, wasted simulation ran before the default strategy had loaded when the app opened on the Monte Carlo tab. Fixed with a readiness flag.
+  6. Changing the URL hash did not switch tabs. Added a `hashchange` listener.
+  7. Claude Code's own browser-check script initially expected $4.6150 for the pricer default. 90 days is T = 0.2466, not 0.25, so $4.5790 is correct. The check was corrected; the app was not changed.
+- Updated `README.md` (run commands, configuration) and SPEC.md §6 (implemented endpoints and limits).
+
+**Not done (as instructed):** no GitHub remote, no deployment, no personal reflection.
+
+### My review / decisions
+- _To be completed by me after reviewing and testing the application myself._
