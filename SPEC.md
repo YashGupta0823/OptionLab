@@ -135,13 +135,15 @@ These scaling conventions match what trading platforms display and will be state
 - Inputs outside allowed ranges are rejected with HTTP 400 (see §6.3).
 
 ### 4.5 Strategy P&L
-A strategy is a list of legs: `{type: call|put|stock, side: long|short, strike, quantity}`. In the MVP **all option legs share one expiry**.
-- Entry premium of each option leg = its Black-Scholes price at current inputs (no market quotes exist).
-- **P&L at expiry** for spot `S_T`: `Σ sign × qty × (payoff(S_T) − premium)`, where `sign = +1` long, `−1` short.
-- **P&L today** (mark-to-model): same, using `bs_price(S, K, T, r, σ)` instead of payoff. Shown as a second curve.
-- **Breakevens:** sign changes of the expiry P&L on a fine spot grid, refined by linear interpolation.
-- **Max profit / max loss:** evaluated on the grid; reported as "unlimited" when the curve is still sloping at the grid edge (e.g. a long call).
-- **Position Greeks:** signed, quantity-weighted sum of leg Greeks.
+A strategy is a list of option legs `{option_type: call|put, position: long|short, strike, premium, quantity}` plus a contract `multiplier` (default 100). In the MVP **all legs share one expiry**. (Implemented in `backend/quant/strategies.py`, Phase 2.)
+- **Units:** strike and premium are **per share**; quantity is in **contracts**. Every position total (P&L, net premium, max profit/loss, Greeks) is in dollars = per-share amount × sign × qty × multiplier, with `sign = +1` long and `−1` short. Breakevens are spot prices, so they never scale.
+- **Entry premium** is stored on each leg and never changed by a scenario. Presets set it to the Black-Scholes price at the entry inputs; a custom premium can be given instead.
+- **Net premium** (cash-flow sign): `−Σ sign × qty × mult × premium`; > 0 = credit received, < 0 = debit paid.
+- **P&L at expiry** for spot `S_T`: `Σ sign × qty × mult × payoff(S_T) + net premium`.
+- **P&L today** (mark-to-model): same, using `bs_price(S, K, T, r, σ)` instead of payoff. Shown as a second curve. The theoretical *value* of the position (ignoring premiums) is available separately.
+- **Max profit / max loss and breakevens are exact, not read off a plotting grid.** The expiry P&L is piecewise linear with kinks only at strikes, so it is fully described by its values at `{0, K_1, …, K_n}` and the slope beyond the highest strike (`mult × Σ sign × qty` over calls). Max profit is unlimited if that slope is > 0, and max loss is unlimited if it is < 0; otherwise each is the extreme node value. Breakevens are zeros of each linear piece: node zeros, sign changes between nodes (exact linear interpolation), and a root on the tail. Intervals where the P&L is identically 0 are reported as breakeven ranges.
+- **JSON:** unbounded values are `inf` in Python and become `null` with `max_profit_unlimited` / `max_loss_unlimited` flags in `StrategySummary.to_dict()`.
+- **Position Greeks:** `Σ sign × qty × mult × leg Greek`.
 
 ### 4.6 Monte Carlo (Geometric Brownian Motion)
 Exact discretisation (no Euler error), with `Δt = T / n_steps`, `Z ~ N(0,1)`:
@@ -234,7 +236,7 @@ Base path `/api`. All requests and responses are JSON. Numbers are decimals (σ 
  "terminal": {"mean": ..., "std": ..., "histogram": {...}},
  "strategy": {"prob_profit": ..., "expected_pnl": ..., "var_95": ..., "cvar_95": ...}}
 ```
-(The `/api/price` and bull-call-spread numbers above were checked against the §4 formulas. `...` marks values left out here. If this document and the tests disagree, the tests are authoritative.)
+(The `/api/price` and bull-call-spread numbers above were checked against the §4 formulas. The strategy figures are per share, i.e. multiplier 1; with the default multiplier of 100 they are ×100, while breakevens are unchanged. `...` marks values left out here. If this document and the tests disagree, the tests are authoritative.)
 
 ### 6.3 Validation and errors
 | Field | Allowed range |

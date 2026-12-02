@@ -186,3 +186,144 @@ These architecture decisions from the Prompt 1 review are written in the prompt 
 
 ### My review / decisions
 - _To be completed by me after reviewing the implementation and tests._
+
+---
+
+## Prompt 3 — Phase 2: Multi-leg strategy engine (2026-12-02)
+
+### Prompt (verbatim)
+
+```
+Proceed with Phase 2 of OptionLab: the multi-leg options strategy engine.
+
+The Black-Scholes engine is complete, and all 85 existing tests pass. Preserve the existing architecture and functionality.
+
+Read SPEC.md and backend/quant/black_scholes.py before implementing anything.
+
+Implement backend/quant/strategies.py with the following functionality:
+
+1. Define a clean representation for an individual option leg, including option type (call or put), position (long or short), strike price, quantity, and entry premium.
+
+2. Support constructing strategies with multiple option legs sharing one expiration date.
+
+3. Calculate:
+- Individual and combined profit/loss at expiration.
+- Theoretical mark-to-market profit/loss before expiration using the existing Black-Scholes engine.
+- Net premium paid or received.
+- Maximum possible profit and loss.
+- All breakeven prices, including cases with no breakeven or a range of breakevens.
+- Aggregate portfolio Delta, Gamma, Theta, Vega, and Rho.
+
+4. Implement configurable strategy presets:
+- Long call
+- Long put
+- Bull call spread
+- Bear put spread
+- Long straddle
+- Long strangle
+- Iron condor
+
+5. Support vectorized calculations over a range of underlying prices so we can generate interactive P&L charts later.
+
+6. Clearly distinguish theoretical option value from actual profit/loss based on entry premiums. Do not silently change entry premiums when evaluating a scenario.
+
+7. Correctly distinguish per-share values from per-contract values using an explicit contract multiplier.
+
+8. Handle unlimited maximum profit or loss correctly. Do not estimate maximum profit/loss or breakevens solely from a finite plotting grid. Determine them from the piecewise-linear expiration payoff and its tail behavior. Ensure unbounded results can later be represented safely in JSON.
+
+9. Validate inputs and handle unusual or invalid strategy configurations gracefully.
+
+10. Keep the code readable, modular, and sufficiently simple for me to explain during a technical interview.
+
+Use test-driven development. Write tests covering known analytical results for the strategy presets, breakeven calculations, bounded and unbounded profit/loss, aggregation of Greeks, position signs, contract multipliers, vectorized calculations, and invalid inputs.
+
+Include tests that would catch accidentally reversing a long and short position or incorrectly double-counting entry premiums.
+
+Run the entire test suite, including all existing Black-Scholes tests. Fix any failures and do not weaken existing tests.
+
+Do not implement Monte Carlo simulations, Flask endpoints, or frontend functionality yet.
+
+Append this prompt verbatim to prompt_log.md, along with the actual implementation decisions, test results, and any issues encountered. Leave human review and contribution sections for me to complete personally.
+
+Make a meaningful Git commit after all tests pass.
+
+At the end, provide:
+- Files created or modified.
+- Main functions and their responsibilities.
+- Example outputs for a bull call spread, long straddle, and iron condor.
+- How maximum profit/loss and breakevens are calculated.
+- Test results.
+- Important design decisions and limitations.
+- Git commit hash and status.
+- Recommended next step.
+
+Stop after this phase so I can review the strategy engine.
+```
+
+### Requirements stated in my prompt
+These Phase 2 requirements come from my prompt above and change the original SPEC:
+- Explicit entry premiums on each leg, never changed by scenarios.
+- An explicit contract multiplier.
+- Exact (not grid-based) max profit/loss and breakevens, with JSON-safe unbounded values.
+- Tests that catch reversed long/short positions and double-counted premiums.
+
+### What Claude Code did
+**Test-first workflow**
+1. Wrote `tests/test_strategies.py` (114 tests) before the implementation. Running it against the missing module failed at collection with `ImportError` (the red phase).
+2. Implemented `backend/quant/strategies.py`. The full suite then passed on the first run: **199 passed** (85 existing Black-Scholes tests, unchanged, plus 114 new), also with `-W error`.
+3. Every test passed on the first try again, so Claude Code checked that the tests are sensitive by inserting 12 deliberate bugs one at a time. Each one made tests fail:
+
+   | Deliberate bug | Tests failed |
+   |---|---|
+   | long/short reversed | 26 |
+   | premium double-counted at expiry | 19 |
+   | premium ignored in mark-to-market | 3 |
+   | net-premium sign flipped | 8 |
+   | multiplier ignored | 19 |
+   | unbounded profit not detected | 5 |
+   | tail slope taken from puts instead of calls | 9 |
+   | tail breakeven missed | 4 |
+   | infinite breakeven range missed | 3 |
+   | bear-put strikes swapped | 1 |
+   | infinity leaked into the JSON dict | 1 |
+   | Greeks ignoring the short sign | 4 |
+
+   The original file was restored afterwards.
+
+**Implementation decisions**
+- **Data model:** `OptionLeg` is a frozen (immutable) dataclass: option_type, position, strike, premium, quantity. Strike and premium are per share; quantity is a whole number of contracts. `Strategy` is a frozen dataclass holding a tuple of legs and an explicit `multiplier` (default 100). Immutability is what guarantees that evaluating a scenario cannot change an entry premium.
+- **Units:** every position total is in dollars = per-share amount × sign × quantity × multiplier. Breakevens, strikes and premiums are per share. Setting `multiplier=1` gives per-share figures.
+- **Sign convention:** `net_premium` uses the cash-flow sign (> 0 credit received, < 0 debit paid). This matches the −5.24 per-share example already in SPEC §6.2. `max_loss` is reported as the lowest P&L, so it is negative.
+- **Value vs P&L:**
+  - `position_value` is the Black-Scholes value of the legs and ignores premiums.
+  - `mark_to_market_pnl` = value + net premium.
+  - `expiry_pnl` = signed payoff + net premium.
+  - Each P&L function has a `*_by_leg` version that returns shape `(n_legs, …)`.
+- **Exact extremes and breakevens:**
+  - The P&L at expiry is evaluated at the nodes {0, every strike}. The tail slope beyond the highest strike is computed as multiplier × (integer sum of signed call quantities), so legs that cancel give exactly 0.
+  - Breakevens are node zeros, sign changes between nodes (linear interpolation is exact on a straight line), and a root on the tail.
+  - Pieces where the P&L is identically zero are returned as `ranges`, which may extend to `inf`.
+  - "Zero" means |P&L| ≤ 1e-9 × the largest |node P&L|.
+- **JSON safety:** `StrategySummary.to_dict()` converts `inf` to `None` and adds `max_profit_unlimited` / `max_loss_unlimited` flags. Tests check the result with `json.dumps(..., allow_nan=False)`.
+- **Presets:**
+  - Seven explicit functions (`long_call` … `iron_condor`) take their strikes as arguments and check the strike ordering.
+  - `build_preset(name, S, T, r, sigma, width=0.05, quantity, multiplier)` places strikes at S × (1 ± width), and at S × (1 ± 2·width) for the condor wings.
+  - Premiums come from `priced_leg`, which uses the existing Black-Scholes engine.
+- **Validation:** `ValueError` messages name the bad field (option_type, position, strike, premium, quantity, multiplier, width, spot, preset name, misordered strikes).
+- **SPEC.md §4.5** updated to describe the explicit premiums, the multiplier, the cash-flow sign and the exact max/breakeven method. The old text used a grid-edge "unlimited" rule. The §6.2 example now notes that its strategy figures are per share.
+
+**Cross-checks** (S=100, T=0.25, r=5%, σ=20%, width 5%, ×100)
+- **Bull call spread 95/105:** net premium −523.65, max profit 476.35, max loss −523.65, breakeven 100.24. This matches the SPEC §6.2 per-share figures ×100.
+- **Long straddle:** max loss −798.78, unlimited profit, breakevens 92.01 and 107.99.
+- **Iron condor 90/95/105/110:** credit 226.89, max loss −273.11, breakevens 92.73 and 107.27.
+
+**Issues encountered**
+- No implementation bugs were found.
+- Two of Claude Code's own test drafts were fixed before the first run:
+  - A test named "no breakeven when always profitable" actually used a payoff that touches zero at one point. It was split into two correctly named tests.
+  - A stray `s and` expression was removed.
+
+**Not built (as instructed):** Monte Carlo, Flask endpoints, frontend.
+
+### My review / decisions
+- _To be completed by me after reviewing the strategy engine._
