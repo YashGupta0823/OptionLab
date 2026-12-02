@@ -4,10 +4,274 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OptionLab</title>
+  <meta name="description" content="European options pricing, multi-leg strategy P&L and Monte Carlo risk analytics.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a0e15'/%3E%3Cpath d='M2 12h4l4-8h4' stroke='%234d8eff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8" defer></script>
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <!-- Placeholder. The interface is built in a later phase (see SPEC.md). -->
-  <h1>OptionLab</h1>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-name">Option<span>Lab</span></span>
+      <span class="brand-sub">European options analytics</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" id="tab-pricer" aria-controls="view-pricer" aria-selected="true" data-view="pricer">Options Pricer</button>
+      <button class="tab" role="tab" id="tab-strategy" aria-controls="view-strategy" aria-selected="false" data-view="strategy">Strategy Builder</button>
+      <button class="tab" role="tab" id="tab-montecarlo" aria-controls="view-montecarlo" aria-selected="false" data-view="montecarlo">Monte Carlo Risk</button>
+      <button class="tab" role="tab" id="tab-notes" aria-controls="view-notes" aria-selected="false" data-view="notes">Model Notes</button>
+    </nav>
+    <div class="api-status" id="api-status" data-state="pending" role="status">
+      <span class="dot"></span><span class="label">Connecting</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================================================ PRICER -->
+    <section class="view" id="view-pricer" role="tabpanel" aria-labelledby="tab-pricer">
+      <aside class="sidebar">
+        <div class="section">
+          <div class="section-head">
+            <h2 class="section-title">Option inputs</h2>
+            <button class="btn btn-ghost" data-reset="pricer">Reset</button>
+          </div>
+          <div class="section-body" data-fields="pricer"></div>
+        </div>
+      </aside>
+
+      <div class="content" data-loading-root="pricer">
+        <div class="alert hidden" data-error="pricer" role="alert"></div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">Call price</div><div class="metric-value" id="pricer-call">—</div><div class="metric-sub">$ per share</div></div>
+          <div class="metric"><div class="metric-label">Put price</div><div class="metric-value" id="pricer-put">—</div><div class="metric-sub">$ per share</div></div>
+          <div class="metric"><div class="metric-label">Time to expiry T</div><div class="metric-value" id="pricer-T">—</div><div class="metric-sub">years = days ÷ 365</div></div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="greeks-table">
+            <thead><tr><th>Greek</th><th>Call</th><th>Put</th><th>Unit</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="chart-block">
+          <div class="loading-bar"></div>
+          <div class="chart-head">
+            <h2 class="section-title">P&amp;L of one long option, per share</h2>
+            <div class="segmented" id="pricer-chart-type" role="group" aria-label="Chart option type">
+              <button type="button" data-value="call" aria-pressed="true">Call</button>
+              <button type="button" data-value="put" aria-pressed="false">Put</button>
+            </div>
+          </div>
+          <div class="chart tall" id="pricer-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== STRATEGY -->
+    <section class="view" id="view-strategy" role="tabpanel" aria-labelledby="tab-strategy" hidden>
+      <aside class="sidebar">
+        <div class="section">
+          <div class="section-head">
+            <h2 class="section-title">Market scenario</h2>
+            <button class="btn btn-ghost" data-reset="strategy">Reset</button>
+          </div>
+          <div class="section-body" data-fields="market-strategy"></div>
+        </div>
+        <div class="section">
+          <div class="section-head"><h2 class="section-title">Presets</h2></div>
+          <div class="section-body">
+            <div class="preset-list" id="preset-list"></div>
+            <div class="inline-fields" style="margin-top:10px">
+              <div><label for="preset-width">Strike width <span class="unit">% of spot</span></label><input class="num-input" id="preset-width" type="number" min="1" max="45" step="0.5"></div>
+              <div><label for="preset-contracts">Contracts</label><input class="num-input" id="preset-contracts" type="number" min="1" max="100" step="1"></div>
+              <div><label for="multiplier">Multiplier <span class="unit">sh/contract</span></label><input class="num-input" id="multiplier" type="number" min="1" max="10000" step="1"></div>
+            </div>
+            <div class="field-error hidden" id="preset-error"></div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="content" data-loading-root="strategy">
+        <div class="alert hidden" data-error="strategy" role="alert"></div>
+        <div class="metrics" id="strategy-summary">
+          <div class="metric"><div class="metric-label">Net premium</div><div class="metric-value" id="sum-premium">—</div><div class="metric-sub" id="sum-premium-sub">$ position</div></div>
+          <div class="metric"><div class="metric-label">Max profit</div><div class="metric-value" id="sum-maxp">—</div><div class="metric-sub">$ at expiry</div></div>
+          <div class="metric"><div class="metric-label">Max loss</div><div class="metric-value" id="sum-maxl">—</div><div class="metric-sub">$ at expiry</div></div>
+          <div class="metric"><div class="metric-label">Breakevens</div><div class="metric-value" id="sum-be">—</div><div class="metric-sub">spot at expiry, $/share</div></div>
+          <div class="metric"><div class="metric-label">P&amp;L now</div><div class="metric-value" id="sum-now">—</div><div class="metric-sub">model, at scenario spot</div></div>
+        </div>
+        <div class="metrics" id="strategy-greeks">
+          <div class="metric"><div class="metric-label">Delta</div><div class="metric-value" id="g-delta">—</div><div class="metric-sub">$ per $1 spot</div></div>
+          <div class="metric"><div class="metric-label">Gamma</div><div class="metric-value" id="g-gamma">—</div><div class="metric-sub">Δ per $1 spot</div></div>
+          <div class="metric"><div class="metric-label">Theta</div><div class="metric-value" id="g-theta">—</div><div class="metric-sub">$ per calendar day</div></div>
+          <div class="metric"><div class="metric-label">Vega</div><div class="metric-value" id="g-vega">—</div><div class="metric-sub">$ per 1 vol point</div></div>
+          <div class="metric"><div class="metric-label">Rho</div><div class="metric-value" id="g-rho">—</div><div class="metric-sub">$ per 1% rate</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <h2 class="section-title">Legs <span class="muted" style="text-transform:none;letter-spacing:0">(one shared expiry)</span></h2>
+            <span class="section-note">Entry premiums stay fixed when the scenario changes; editing type, side or strike reprices that leg.</span>
+          </div>
+          <div class="section-body">
+            <div class="table-scroll">
+              <table class="data-table legs-table" id="legs-table">
+                <thead><tr><th>Side</th><th>Type</th><th>Strike $</th><th>Qty</th><th>Entry premium $/sh</th><th>Model now $/sh</th><th></th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="empty-state hidden" id="legs-empty">No legs. Choose a preset or add a leg.</div>
+            <div class="legs-footer">
+              <button class="btn" id="add-leg" type="button">+ Add leg</button>
+              <button class="btn" id="reprice-legs" type="button" title="Set every entry premium to the model price at the current scenario">Reprice entries at current inputs</button>
+              <span class="field-error hidden" id="legs-error"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-block">
+          <div class="loading-bar"></div>
+          <div class="chart-head">
+            <h2 class="section-title">Position P&amp;L ($)</h2>
+            <div class="legend-key">
+              <span><i style="border-color:#d4dae3"></i>At expiry</span>
+              <span><i style="border-color:#4d8eff;border-top-style:dashed"></i>Today (model, scenario inputs)</span>
+            </div>
+          </div>
+          <div class="chart" id="strategy-chart"></div>
+        </div>
+
+        <div class="chart-block">
+          <div class="loading-bar"></div>
+          <div class="chart-head">
+            <h2 class="section-title">Scenario heatmap: P&amp;L today ($) by spot and volatility</h2>
+            <span class="section-note">Spot ±20%, volatility 0.5× to 1.5× the scenario value, at the current days to expiry</span>
+          </div>
+          <div class="chart" id="heatmap-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= MONTE CARLO -->
+    <section class="view" id="view-montecarlo" role="tabpanel" aria-labelledby="tab-montecarlo" hidden>
+      <aside class="sidebar">
+        <div class="section">
+          <div class="section-head">
+            <h2 class="section-title">Market <span class="muted" style="text-transform:none;letter-spacing:0">(shared with Strategy)</span></h2>
+          </div>
+          <div class="section-body" data-fields="market-mc"></div>
+        </div>
+        <div class="section">
+          <div class="section-head">
+            <h2 class="section-title">Simulation</h2>
+            <button class="btn btn-ghost" data-reset="mc">Reset</button>
+          </div>
+          <div class="section-body">
+            <div class="field">
+              <div class="field-top"><label>Drift μ</label>
+                <div class="segmented" id="drift-mode" role="group" aria-label="Drift assumption">
+                  <button type="button" data-value="risk_neutral" aria-pressed="true">Risk-neutral</button>
+                  <button type="button" data-value="user_drift" aria-pressed="false">Custom</button>
+                </div>
+              </div>
+            </div>
+            <div data-fields="mc"></div>
+            <div class="field">
+              <div class="field-top">
+                <label for="mc-seed">Random seed</label>
+                <span style="display:flex;gap:6px">
+                  <input class="num-input" id="mc-seed" type="number" min="0" step="1" placeholder="random">
+                  <button class="btn" id="mc-new-seed" type="button" title="Draw a new random seed">New</button>
+                </span>
+              </div>
+              <div class="field-error hidden" id="mc-seed-error"></div>
+            </div>
+            <button class="btn btn-primary" id="mc-run" type="button" style="width:100%;margin-top:8px">Run simulation</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="content" data-loading-root="mc">
+        <div class="alert hidden" data-error="mc" role="alert"></div>
+        <div class="notice" id="mc-assumption">—</div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">Prob. of profit</div><div class="metric-value" id="mc-pop">—</div><div class="metric-sub">P&amp;L at expiry &gt; 0</div></div>
+          <div class="metric"><div class="metric-label">Expected P&amp;L</div><div class="metric-value" id="mc-exp">—</div><div class="metric-sub" id="mc-exp-sub">$ at expiry, ± std. error</div></div>
+          <div class="metric"><div class="metric-label">VaR 95%</div><div class="metric-value" id="mc-var">—</div><div class="metric-sub">5th percentile P&amp;L, $</div></div>
+          <div class="metric"><div class="metric-label">CVaR 95%</div><div class="metric-value" id="mc-cvar">—</div><div class="metric-sub">mean of worst 5%, $</div></div>
+          <div class="metric"><div class="metric-label">Spot at expiry</div><div class="metric-value" id="mc-terminal">—</div><div class="metric-sub" id="mc-terminal-sub">mean, 5th–95th pct</div></div>
+        </div>
+        <div class="chart-block">
+          <div class="loading-bar"></div>
+          <div class="chart-head">
+            <h2 class="section-title">Simulated spot paths ($)</h2>
+            <div class="legend-key">
+              <span><i style="border-color:#4d8eff"></i>Median</span>
+              <span><i style="border-color:rgba(77,142,255,0.45);border-top-width:6px"></i>25–75th / 5–95th pct</span>
+              <span><i style="border-color:#3a4456"></i>Sample paths</span>
+            </div>
+          </div>
+          <div class="chart short" id="mc-paths-chart"></div>
+        </div>
+        <div class="chart-block">
+          <div class="loading-bar"></div>
+          <div class="chart-head">
+            <h2 class="section-title">Distribution of strategy P&amp;L at expiry ($)</h2>
+            <span class="section-note" id="mc-strategy-note"></span>
+          </div>
+          <div class="chart short" id="mc-hist-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= NOTES -->
+    <section class="view" id="view-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+      <article class="notes">
+        <section>
+          <h2>Pricing model</h2>
+          <p>Black-Scholes for European options on a non-dividend-paying underlying. The underlying follows geometric Brownian motion with constant volatility σ and a constant, continuously compounded risk-free rate r. There are no transaction costs and trading is continuous.</p>
+          <p><code>C = S·N(d1) − K·e^(−rT)·N(d2)</code>, <code>P = K·e^(−rT)·N(−d2) − S·N(−d1)</code>. T is days ÷ 365.</p>
+        </section>
+        <section>
+          <h2>Units</h2>
+          <ul>
+            <li>Prices, strikes, premiums and breakevens are <strong>per share</strong>.</li>
+            <li>Strategy P&amp;L, net premium, max profit/loss, Greeks and Monte Carlo risk are <strong>per position</strong>: per share × quantity × multiplier.</li>
+            <li>Theta is per calendar day. Vega is per 1 percentage point of volatility. Rho is per 1 percentage point of the rate.</li>
+            <li>Net premium is a cash flow: positive is a credit received, negative is a debit paid. Max loss is shown as a negative P&amp;L.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>At or near expiry</h2>
+          <p>When σ√T is zero (expired, or zero volatility) prices use the exact limit: the discounted intrinsic value. Undefined Greeks are reported by convention: delta is ±0.5 exactly at the money, gamma and vega are 0, and theta is 0 once expired.</p>
+        </section>
+        <section>
+          <h2>Strategies</h2>
+          <p>All legs share one expiry. Entry premiums are fixed when a leg is created (the model price at that moment, or a value you type) and are not changed by later scenario changes. Max profit, max loss and breakevens are computed exactly from the piecewise-linear payoff at expiry and its slope beyond the highest strike, not from the chart grid.</p>
+          <p>The model P&amp;L "today" is a theoretical mark-to-model value. It is not a market quote and has no bid/ask spread.</p>
+        </section>
+        <section>
+          <h2>Monte Carlo</h2>
+          <p>Paths are simulated with exact GBM steps. With <strong>risk-neutral</strong> drift (μ = r), the probabilities are pricing-measure probabilities, not forecasts. With a <strong>custom</strong> drift, they are conditional on that assumed expected return.</p>
+          <p>Either way they are model outputs, not guaranteed real-world outcomes. Real returns show fat tails, jumps and changing volatility, which GBM ignores.</p>
+          <p>VaR 95% is the 5th percentile of P&amp;L at expiry. CVaR 95% is the average P&amp;L of outcomes at or below it. Both are undiscounted and include the entry premiums without interest.</p>
+        </section>
+        <section>
+          <h2>Limitations</h2>
+          <ul>
+            <li>No American exercise, dividends, volatility smile or term structure.</li>
+            <li>No live market data. Every input is user-entered.</li>
+            <li>Results are for education and analysis, not trading advice.</li>
+          </ul>
+        </section>
+      </article>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span>Black-Scholes · European · no dividends</span>
+    <span>Prices per share · position values × quantity × multiplier</span>
+    <span id="status-last-update"></span>
+  </footer>
 </body>
 </html>

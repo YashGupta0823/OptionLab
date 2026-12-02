@@ -33,6 +33,7 @@ from backend.quant.strategies import (
     Strategy,
     build_preset,
     expiry_pnl,
+    find_breakevens,
     mark_to_market_pnl,
     plot_spot_grid,
     position_greeks,
@@ -199,6 +200,7 @@ def create_app() -> Flask:
             chart={
                 "option_type": chart_type,
                 "premium": leg["premium"],
+                "breakevens": find_breakevens(strategy).points,
                 "spot_grid": _list(grid),
                 "pnl_expiry": _list(expiry_pnl(strategy, grid)),
                 "pnl_today": _list(mark_to_market_pnl(strategy, grid, market["T"],
@@ -234,8 +236,11 @@ def create_app() -> Flask:
         strategy, leg_dicts = _strategy_from_request(data, market)
         grid = plot_spot_grid(strategy, market["S"])
         scenario = (market["T"], market["r"], market["sigma"])
+        model_prices = [float(bs_price(market["S"], leg.strike, *scenario, leg.option_type))
+                         for leg in strategy.legs]
         return jsonify(
             legs=leg_dicts,
+            model_prices=model_prices,  # per share, at the scenario inputs (not entry premiums)
             multiplier=strategy.multiplier,
             spot_grid=_list(grid),
             pnl_expiry=_list(expiry_pnl(strategy, grid)),

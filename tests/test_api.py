@@ -58,6 +58,7 @@ def test_price_matches_spec_example(client):
     # Long call bought at the model price: P&L today at the current spot is zero
     i = chart["spot_grid"].index(100.0)
     assert chart["pnl_today"][i] == pytest.approx(0, abs=1e-9)
+    assert chart["breakevens"] == [pytest.approx(100 + data["call"]["price"])]
 
 
 def test_price_at_expiry_has_no_nan(client):
@@ -100,6 +101,8 @@ def test_payoff_keeps_given_entry_premiums_when_scenario_changes(client):
     assert [leg["premium"] for leg in a["legs"]] == [7.0, 2.0] == [leg["premium"] for leg in b["legs"]]
     assert a["summary"]["net_premium"] == b["summary"]["net_premium"] == pytest.approx(-500.0)
     assert a["current"]["pnl_today"] != b["current"]["pnl_today"]
+    # Model value moves with the scenario while the entry premium does not
+    assert b["model_prices"][0] == pytest.approx(call_price(110, 95, 0.25, 0.05, 0.5))
 
 
 def test_unlimited_values_are_null_with_flags(client):
