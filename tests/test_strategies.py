@@ -637,3 +637,15 @@ def test_strategies_does_not_import_flask():
     repo_root = pathlib.Path(__file__).resolve().parents[1]
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, cwd=repo_root)
     assert result.returncode == 0, "backend.quant.strategies imports Flask"
+
+
+def test_plot_spot_grid_contains_strikes_spot_and_breakevens():
+    from backend.quant.strategies import plot_spot_grid
+    s = build_preset("iron_condor", **MARKET)
+    grid = plot_spot_grid(s, S0)
+    assert np.all(np.diff(grid) > 0) and grid[0] > 0
+    for price in [S0, *[leg.strike for leg in s.legs], *find_breakevens(s).points]:
+        assert np.any(grid == price)
+    assert grid[0] < 90 and grid[-1] > 110
+    with pytest.raises(ValueError, match="spot"):
+        plot_spot_grid(s, 0)

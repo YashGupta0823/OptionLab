@@ -493,3 +493,28 @@ def build_preset(name: str, S: float, T: float, r: float, sigma: float, *,
     builder, default_strikes = _PRESETS[name]
     return builder(S, T, r, sigma, **default_strikes(S, width),
                    quantity=quantity, multiplier=multiplier)
+
+
+# ---------------------------------------------------------------------------
+# Plotting support
+# ---------------------------------------------------------------------------
+
+def plot_spot_grid(strategy: Strategy, spot: float, points: int = 301,
+                   padding: float = 0.25) -> NDArray[np.float64]:
+    """Spot prices for drawing a P&L chart (display only; never used for max/min/breakevens).
+
+    Covers the spot, every strike and every finite breakeven with ``padding``
+    (as a fraction) on each side, and includes those prices exactly so kinks
+    and zero crossings are drawn sharply.
+    """
+    spot = _finite_real(spot, "spot")
+    if spot <= 0:
+        raise ValueError("spot must be greater than 0")
+    if isinstance(points, bool) or not isinstance(points, numbers.Integral) or points < 2:
+        raise ValueError("points must be a whole number >= 2")
+    breakevens = find_breakevens(strategy)
+    anchors = [spot] + [leg.strike for leg in strategy.legs] + breakevens.points
+    low = max(min(anchors) * (1 - padding), 1e-6)
+    high = max(anchors) * (1 + padding)
+    grid = np.concatenate([np.linspace(low, high, points), anchors])
+    return np.unique(grid[(grid >= low) & (grid <= high)])

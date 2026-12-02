@@ -204,9 +204,17 @@ Base path `/api`. All requests and responses are JSON. Numbers are decimals (σ 
 |---|---|---|
 | GET | `/api/health` | Liveness check (also wakes the Render free-tier instance) |
 | POST | `/api/price` | Price + Greeks for a single option |
-| GET | `/api/strategies/presets` | List of preset strategies and their leg templates |
+| GET | `/api/strategies/presets` | Names, labels and descriptions of the preset strategies |
+| POST | `/api/strategy/preset` | Build a preset at the current inputs: legs with strikes and model entry premiums |
 | POST | `/api/strategy/payoff` | P&L curves, breakevens, summary, position Greeks |
+| POST | `/api/strategy/scenario` | Mark-to-market P&L over a spot × volatility grid (heatmap) |
 | POST | `/api/simulate` | Monte Carlo paths, statistics, optional strategy risk |
+
+*As implemented (Phase 3):*
+- `/api/price` returns **both** call and put (`{"call": {price, greeks}, "put": {...}, "chart": {...}}`); `chart_option_type` chooses the P&L chart. The request no longer takes `option_type`.
+- Legs carry an optional per-share `premium`. If it is missing or `null`, the server fills in the Black-Scholes price at the request's inputs and returns the resolved legs. The frontend stores them, so later scenario changes keep the entry premiums fixed.
+- Errors also include `"field"` (for example `"legs[0].strike"`).
+- For local development, Flask also serves `frontend/` at `http://127.0.0.1:5050/`. CORS allows only the origins listed in the `ALLOWED_ORIGINS` environment variable (comma-separated; localhost by default).
 
 ### 6.2 Example shapes
 `POST /api/price`
@@ -241,13 +249,17 @@ Base path `/api`. All requests and responses are JSON. Numbers are decimals (σ 
 ### 6.3 Validation and errors
 | Field | Allowed range |
 |---|---|
-| `S`, `K`/`strike` | > 0 and ≤ 1 000 000 |
+| `S`, `K`/`strike` | 0.01 … 1 000 000 |
+| `premium` | 0 … 1 000 000, or null (model price) |
+| `multiplier` | 1 … 10 000 (default 100) |
 | `T` | 0 ≤ T ≤ 5 (years) |
 | `sigma` | 0.001 ≤ σ ≤ 5 |
 | `r`, `mu` | −0.1 ≤ value ≤ 0.5 |
 | `quantity` | integer 1 … 100 |
 | `legs` | 1 … 8 legs |
-| `n_paths`, `n_steps` | 1 … 10 000, 1 … 365 |
+| `n_paths`, `n_steps` | 100 … 10 000, 1 … 365, and `n_paths × n_steps` ≤ 2 000 000 |
+| `seed` | integer 0 … 2³²−1, or null (random) |
+| request body | ≤ 64 KB |
 
 Errors return `400 {"error": "<human-readable message>"}`. Unexpected failures return `500 {"error": "Internal error"}` without leaking a stack trace.
 
