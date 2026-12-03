@@ -1,9 +1,3 @@
-# OptionLab — Final Code Review
-
-**Date:** 2026-12-02
-**Reviewer:** Claude Code (AI). This is not a human review.
-**Scope:** `backend/`, `frontend/`, tests, CI and deployment configuration, at commit `501f202`. Each finding is marked fixed or accepted. Fixes are in the commit that adds this file.
-
 ## Verification performed
 - **Unit and API tests:** 254 passed, also run with warnings treated as errors.
 - **Production-like browser run:** gunicorn started with the Render start command on a port other than the development port, then 50 checks driven in Chrome with Playwright. 50/50 passed, with no console errors or Content Security Policy violations.

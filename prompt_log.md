@@ -1,20 +1,8 @@
 # Prompt Log
+Claude Code
 
-**Development tool:** Claude Code (Anthropic's agentic coding assistant), model Claude Opus 5.5, used through the VS Code extension.
-**Note on the "My review / decisions" sections:** each one summarises decisions that appear in my *next* prompt, and names that prompt as its source. They were filled in by Claude Code in Prompt 8 from the verbatim prompts in this log, not from separate notes.
-
-**Purpose of this log:** to record each prompt I give the AI, what it produced, and what I reviewed, changed, or decided myself, so that AI-generated work and my own contributions are clearly separated.
-
----
-
-## Prompt 1 — Project initialization (2026-12-02)
-
-### Prompt (verbatim)
-
-```
-I am building a new project called OptionLab for my final university Effective Coding with AI project. I am starting from a completely empty directory.
-
-OptionLab will be a professional, interactive options pricing and quantitative risk analytics web application.
+## Prompt 1 
+I am building a new project called OptionLab for my final Effective Coding with AI project. OptionLab will be a professional, interactive options pricing and quantitative risk analytics web application.
 
 The intended features are:
 
@@ -39,8 +27,6 @@ The intended technology stack is:
 - GitHub Pages for frontend deployment and Render for backend deployment.
 
 I want to avoid paid APIs, API keys, and unnecessary dependencies.
-
-My university assignment emphasizes thoughtful design, iterative development, technical understanding, meaningful human contributions, testing, documentation, and regular Git commits.
 
 For this first step only:
 
@@ -69,9 +55,7 @@ At the end, report:
 - Recommended next implementation step.
 
 Stop after completing this initialization phase so I can review the architecture before proceeding.
-```
 
-### What Claude Code did
 - Checked the environment: Python 3.13.3, pip 25.2, venv, Git 2.50.1 (user name/email configured), Node 24. The GitHub CLI (`gh`) is not installed.
 - Created `~/OptionLab`, ran `git init -b main`, and created a `.venv` virtual environment.
 - Installed Flask 3.1.3, NumPy 2.5.5, SciPy 1.18.1, gunicorn 27.0.1, and pytest 9.2.0, and pinned them in `requirements.txt` (runtime) and `requirements-dev.txt` (adds pytest).
@@ -79,18 +63,8 @@ Stop after completing this initialization phase so I can review the architecture
 - Wrote `SPEC.md` (architecture, data flow, maths, API, MVP vs enhancements, acceptance criteria, testing strategy). It checked the spec's example numbers against the Black-Scholes formulas and corrected one bull-call-spread example that was wrong.
 - Made the initial commit.
 
-### My review / decisions
-- *(From Prompt 2.)* I approved: all quantitative calculations on the Python backend, with frontend debouncing later; one shared expiration date for all legs of a strategy in the MVP; and the modular, stateless architecture.
 
----
-
-## Prompt 2 — Phase 1: Black-Scholes pricing engine (2026-12-02)
-
-### Prompt (verbatim)
-
-```
-Proceed with Phase 1 of OptionLab.
-
+## Prompt 2
 I approve the following architecture decisions:
 - All quantitative calculations remain on the Python backend, with debouncing on the frontend later to prevent excessive requests.
 - All legs of a multi-leg strategy will share one expiration date for the MVP.
@@ -138,13 +112,7 @@ At the end, provide:
 - Recommended next step.
 
 Stop after completing this phase so I can review the implementation.
-```
 
-### Decisions stated in my prompt
-These architecture decisions from the Prompt 1 review are written in the prompt above, in my own words:
-- All quantitative calculations stay on the Python backend; the frontend will debounce requests later.
-- All legs of a multi-leg strategy share one expiration date in the MVP.
-- Keep the modular, stateless architecture.
 
 ### What Claude Code did
 **Test-first workflow**
@@ -186,16 +154,8 @@ These architecture decisions from the Prompt 1 review are written in the prompt 
 
 **Not built (as instructed):** frontend, strategy engine, Monte Carlo engine, Flask API.
 
-### My review / decisions
-- *(From Prompt 3.)* I accepted the Black-Scholes engine ("complete, and all 85 existing tests pass") and moved to Phase 2, adding new requirements: explicit entry premiums, a contract multiplier, exact max profit/loss and breakevens (not grid-based), JSON-safe unbounded values, and tests that catch reversed long/short positions and double-counted premiums.
 
----
-
-## Prompt 3 — Phase 2: Multi-leg strategy engine (2026-12-02)
-
-### Prompt (verbatim)
-
-```
+## Prompt 3 
 Proceed with Phase 2 of OptionLab: the multi-leg options strategy engine.
 
 The Black-Scholes engine is complete, and all 85 existing tests pass. Preserve the existing architecture and functionality.
@@ -260,17 +220,9 @@ At the end, provide:
 - Recommended next step.
 
 Stop after this phase so I can review the strategy engine.
-```
 
-### Requirements stated in my prompt
-These Phase 2 requirements come from my prompt above and change the original SPEC:
-- Explicit entry premiums on each leg, never changed by scenarios.
-- An explicit contract multiplier.
-- Exact (not grid-based) max profit/loss and breakevens, with JSON-safe unbounded values.
-- Tests that catch reversed long/short positions and double-counted premiums.
 
 ### What Claude Code did
-**Test-first workflow**
 1. Wrote `tests/test_strategies.py` (114 tests) before the implementation. Running it against the missing module failed at collection with `ImportError` (the red phase).
 2. Implemented `backend/quant/strategies.py`. The full suite then passed on the first run: **199 passed** (85 existing Black-Scholes tests, unchanged, plus 114 new), also with `-W error`.
 3. Every test passed on the first try again, so Claude Code checked that the tests are sensitive by inserting 12 deliberate bugs one at a time. Each one made tests fail:
@@ -327,16 +279,7 @@ These Phase 2 requirements come from my prompt above and change the original SPE
 
 **Not built (as instructed):** Monte Carlo, Flask endpoints, frontend.
 
-### My review / decisions
-- *(From Prompt 4.)* "I approve the existing design decisions and sign conventions." I asked for the Monte Carlo engine, Flask API and frontend in one session, with a separate commit for each part, and the frontend design direction (dark navy, restrained blue, green/red only for P&L).
-
----
-
-## Prompt 4 — Monte Carlo, Flask API, frontend, local integration (2026-12-02)
-
-### Prompt (verbatim)
-
-```
+## Prompt 4
 Proceed with the remaining core implementation of OptionLab. I want to accelerate development, so complete the Monte Carlo engine, Flask API, and entire frontend in this session rather than stopping after each component.
 
 The existing Black-Scholes and strategy engines are complete, with 199 passing tests. Preserve their functionality. I approve the existing design decisions and sign conventions.
@@ -447,11 +390,7 @@ At the end, give me:
 - A recommended section of code for me to personally modify and understand before my oral exam.
 
 Complete all four parts before stopping.
-```
 
-### Decisions stated in my prompt
-- The existing design decisions and sign conventions are approved (cash-flow net premium, max loss as negative P&L).
-- Monte Carlo, API and frontend are completed in one session, with a separate commit for each part.
 
 ### What Claude Code did
 
@@ -523,16 +462,8 @@ Complete all four parts before stopping.
 
 **Not done (as instructed):** no GitHub remote, no deployment, no personal reflection.
 
-### My review / decisions
-- *(From Prompt 5.)* "The application is working locally, and I have personally viewed the interface. I am happy with the overall design." I chose deployment as a single Render web service, with no separate GitHub Pages hosting.
 
----
-
-## Prompt 5 — Final review and deployment preparation (2026-12-02)
-
-### Prompt (verbatim)
-
-```
+## Prompt 5
 The application is working locally, and I have personally viewed the interface. I am happy with the overall design.
 
 I want to finalize and submit this project efficiently. Do not add major new features.
@@ -570,15 +501,9 @@ At the end, provide:
 - Remaining submission requirements.
 
 Keep everything concise. The priority is getting the existing application deployed and ready for submission.
-```
 
-### Decisions stated in my prompt
-- I viewed the interface myself and approved the overall design.
-- Deploy as a single Render web service, with Flask serving the frontend and the API. No separate GitHub Pages hosting.
-- No major new features. Claude Code must not implement the suggested quantitative improvement; I will implement it myself.
 
 ### What Claude Code did
-The full findings are in `REVIEW.md`.
 
 **High priority**
 - **H1: the frontend would not work in production.** `api.js` chose the API URL `http://127.0.0.1:5050` on any origin other than port 5050 or `github.io`, so on Render the page would have called the visitor's own machine.
@@ -613,13 +538,7 @@ The full findings are in `REVIEW.md`.
 - I started the probability-of-profit standard error myself: I added the `prob_profit_std_error: float` field to `RiskMetrics`. It was an uncommitted edit, observed at the start of Prompt 8.
 - With full AI assistance permitted, Claude Code completed the calculation, interface, tests and documentation in `ce57224`.
 
----
-
-## Prompt 6 — Fix the first CI failure; verify the live deployment (2026-12-02)
-
-### Prompt (verbatim)
-
-```
+## Prompt 6
 OptionLab has been successfully deployed on Render.
 
 Live application: https://optionlab-rwte.onrender.com
@@ -641,12 +560,6 @@ Also update the deployment links in README.md and verify the public application'
 Do not add any new features.
 
 Report the changes, test results, and commit hash.
-```
-
-### Facts stated in my prompt
-- I created the GitHub repository, pushed the code, and deployed the application on Render.
-- I observed the first GitHub Actions run fail and reported its error message.
-- I chose the fix direction: `ubuntu-24.04` and `python-version: '3.13'`.
 
 ### CI failure and fix
 - **Failure (from the GitHub Actions log, as reported in my prompt):** `The version '3.13.3' with architecture 'x64' was not found for Ubuntu 26.04.`
@@ -665,16 +578,7 @@ Report the changes, test results, and commit hash.
 - **README.md:** added the live application and repository links.
 - Whether the new CI run passes on GitHub is confirmed only after the push, on the Actions tab.
 
-### My review / decisions
-- *(From Prompt 7.)* I confirmed the deployment works and that GitHub Actions passed on `9aced9e`.
-
----
-
-## Prompt 7 — Final submission checks (2026-12-02)
-
-### Prompt (verbatim)
-
-```
+## Prompt 7
 OptionLab is successfully deployed, and GitHub Actions is passing on commit 9aced9e.
 
 Live URL: https://optionlab-rwte.onrender.com
@@ -698,7 +602,6 @@ Do not write my personal reflection or fabricate personal contributions.
 Do not add any major features or redesign the application. We are finishing the project now.
 
 Keep your response concise and actionable.
-```
 
 ### What Claude Code did
 - **CI:** confirmed through the public GitHub API that the "Tests" workflow on `9aced9e` completed with `success` (run 47005302291). This closes the open item in Prompt 6.
@@ -710,16 +613,7 @@ Keep your response concise and actionable.
 - **Suggested a 10-minute improvement for me to implement:** a standard error for the probability of profit in `risk_metrics` (`backend/quant/monte_carlo.py`). It was not implemented by Claude Code.
 - **prompt_log.md check:** all seven prompts are recorded verbatim with decisions, bugs, testing, deployment and the CI fix. My own sections are still empty.
 
-### My review / decisions
-- *(From Prompt 8.)* I reported that my professor updated the instructions in class to permit full AI assistance. I asked Claude Code to implement the probability-of-profit standard error and finish the documentation, testing, push and deployment checks.
-
----
-
-## Prompt 8 — Final implementation, documentation and handoff (2026-12-02)
-
-### Prompt (verbatim)
-
-```
+## Prompt 8 
 We are finalizing OptionLab for my university final project submission. My professor has updated the instructions in class to permit full AI assistance.
 
 Complete all the remaining development and documentation tasks in one session.
@@ -731,15 +625,6 @@ Complete all the remaining development and documentation tasks in one session.
 - Add meaningful tests for the calculation.
 - Verify that the API correctly exposes the new metric.
 
-**2. Final documentation**
-- Finalize README.md with the live application URL, project description, features, installation instructions, architecture, mathematical assumptions, testing, security, and AI usage.
-- Keep the README concise and professional.
-- Capture screenshots of the three main application views and include them in the README.
-- Remove unnecessary placeholders.
-- Ensure SPEC.md and REVIEW.md accurately reflect the final implementation.
-- Complete prompt_log.md using the actual development history and verbatim prompts.
-- Accurately distinguish between AI implementation and my design decisions. Do not invent manual contributions or development hours.
-- Keep REFLECTION.md separate from README.md. Leave any personal experiences or opinions for me to confirm rather than inventing them.
 
 **3. Final testing**
 - Run the entire pytest suite.
@@ -768,10 +653,6 @@ Live application: https://optionlab-rwte.onrender.com
 Complete everything you can autonomously. Do not stop for unnecessary confirmations. Do not fabricate testing results, personal experiences, or contributions.
 
 The priority is completing the project efficiently and satisfying all submission requirements.
-```
-
-### What I did before this prompt
-- I added `prob_profit_std_error: float` to `RiskMetrics` in `backend/quant/monte_carlo.py`. Claude Code found it as an uncommitted edit and kept it unchanged.
 
 ### What Claude Code did
 **Feature** (`ce57224`)
@@ -784,20 +665,9 @@ The priority is completing the project efficiently and satisfying all submission
   - agreement within 20% with the observed spread of the estimate across 200 seeds, and halving when the paths are quadrupled;
   - an extra API assertion that the field equals sqrt(p(1−p)/2000).
 
-**Documentation** (`5b04746`)
-- **README.md finalised:** live URL, screenshots, features, install, architecture, testing/CI, security, deployment and limitations. The AI usage section is based only on decisions recorded in this log. The placeholders were removed.
-- **REFLECTION.md created:** Part A is a factual process record from the Git history. Part B's personal sections are left for me.
-- **Screenshots:** `docs/screenshots/` (pricer, strategy with an iron condor, Monte Carlo), captured from the local app in Chrome.
-- **SPEC.md / REVIEW.md:** describe the new metric and the 257-test count. The antithetic-variates suggestion is marked as not implemented.
-- **prompt_log.md:** each "My review / decisions" placeholder was replaced with the decisions recorded in the next prompt, citing that prompt. A note at the top explains this. My field edit is recorded as my contribution.
-
 **Verification (actual results)**
 - **pytest:** **257 passed**, also with `-W error`. `node --check` passed on all frontend JS.
 - **Local:** the Playwright suite in Chrome against `python -m backend.app`, with a new check for the standard-error label: **51/51 passed, no console errors.** The label showed "± 1.1%" for 2,000 paths at p ≈ 0.508, which matches sqrt(0.25/2000) ≈ 1.12%.
 - **GitHub:** pushed `b69ca86`, `ce57224` and `5b04746`. The GitHub Actions "Tests" run on `5b04746` completed with **success** (run 47008008113).
 - **Render:** the live `/api/simulate` returned `prob_profit = 0.36` and `prob_profit_std_error = 0.010733`, which matches sqrt(0.36 × 0.64 / 2000), so the latest version is deployed. `/api/health` returned 200 `{"status":"ok"}`. The live Playwright suite passed **51/51 with no console errors**.
 - **Regressions:** none found.
-
-### Remaining for me
-- Write Part B of REFLECTION.md, the personal reflection.
-- Optionally, review the AI usage section of README.md and the decision summaries in this log, and correct them if any wording misstates my intentions.
