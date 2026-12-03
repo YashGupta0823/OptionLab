@@ -10,8 +10,8 @@
   --rule-strong: #2a3444;
   --text: #d4dae3;
   --text-strong: #eef1f5;
-  --muted: #7c8696;
-  --faint: #566070;
+  --muted: #8a94a6;   /* 6.0:1 on panels */
+  --faint: #76819a;   /* 4.7:1 on panels (WCAG AA for small text) */
   --accent: #4d8eff;
   --accent-dim: rgba(77, 142, 255, 0.14);
   --pos: #2fbf71;

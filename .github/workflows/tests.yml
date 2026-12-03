@@ -4,18 +4,21 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
         with:
-          # Matches the local development interpreter (3.13); the pinned
-          # NumPy/SciPy versions in requirements.txt support it.
-          python-version: "3.13"
+          # Same version as .python-version (local development and Render).
+          python-version-file: ".python-version"
           cache: pip
           cache-dependency-path: |
             requirements.txt
@@ -28,3 +31,6 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -v
+
+      - name: Check frontend JavaScript syntax
+        run: for f in frontend/js/*.js; do node --check "$f"; done

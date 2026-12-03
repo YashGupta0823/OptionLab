@@ -2,7 +2,7 @@
 
 Interactive European options pricing and quantitative risk analytics: Black-Scholes pricing, Greeks, multi-leg strategy P&L, and Monte Carlo simulation, with a dark financial-terminal interface.
 
-> **Status:** core MVP implemented and tested locally (pricer, strategy builder, Monte Carlo risk, Flask API). Not deployed yet. See [SPEC.md](SPEC.md) for the design.
+> **Status:** core MVP implemented, reviewed ([REVIEW.md](REVIEW.md)) and prepared for deployment as one Render web service. See [SPEC.md](SPEC.md) for the design.
 
 ## Run locally
 
@@ -16,7 +16,7 @@ python -m backend.app        # API + frontend on http://127.0.0.1:5050
 
 Open <http://127.0.0.1:5050>. Flask serves both the API and the static frontend, so nothing else is needed. The charts load Plotly.js from a CDN, so the browser needs internet access.
 
-To serve the frontend separately (as GitHub Pages will), keep the backend running and in a second terminal run:
+Optional: to serve the frontend from a separate static server, keep the backend running and in a second terminal run:
 
 ```bash
 cd frontend && python3 -m http.server 8000   # then open http://127.0.0.1:8000
@@ -25,7 +25,7 @@ cd frontend && python3 -m http.server 8000   # then open http://127.0.0.1:8000
 ## Tests
 
 ```bash
-pytest            # 252 tests: Black-Scholes, strategies, Monte Carlo, API
+pytest            # 254 tests: Black-Scholes, strategies, Monte Carlo, API
 ```
 
 GitHub Actions runs the same suite on every push and pull request (`.github/workflows/tests.yml`).
@@ -46,9 +46,17 @@ GitHub Actions runs the same suite on every push and pull request (`.github/work
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `5050` | Port for `python -m backend.app` (5000 is taken by AirPlay on macOS) |
-| `ALLOWED_ORIGINS` | localhost:5050 and :8000 | Comma-separated origins allowed by CORS (set to the GitHub Pages URL in production) |
+| `ALLOWED_ORIGINS` | localhost:5050 and :8000 | Comma-separated origins allowed by CORS. Not needed in production, where the page and the API share one origin. |
+| `PYTHON_VERSION` | `3.13.3` | Python version on Render (also in `.python-version`) |
 
-Production start command: `gunicorn backend.app:app`.
+## Deployment (Render, single web service)
+
+Flask serves both the API and the frontend, so the whole app is one Render web service. `render.yaml` contains the full configuration:
+- **Build:** `pip install -r requirements.txt`
+- **Start:** `gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile -`
+- **Health check:** `/api/health`
+
+On the free tier the service sleeps when idle, so the first visit can take about a minute.
 
 ## Documentation
 - [SPEC.md](SPEC.md): architecture, maths, API, acceptance criteria, testing strategy

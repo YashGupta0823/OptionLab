@@ -523,3 +523,88 @@ Complete all four parts before stopping.
 
 ### My review / decisions
 - _To be completed by me after reviewing and testing the application myself._
+
+---
+
+## Prompt 5 — Final review and deployment preparation (2026-12-02)
+
+### Prompt (verbatim)
+
+```
+The application is working locally, and I have personally viewed the interface. I am happy with the overall design.
+
+I want to finalize and submit this project efficiently. Do not add major new features.
+
+Complete the following:
+
+1. Perform a final code review covering mathematical correctness, security, error handling, usability, and maintainability. Save the actual findings in REVIEW.md.
+
+2. Fix any meaningful high or medium priority issues. Improve secondary text contrast slightly if necessary, but preserve the existing design.
+
+3. Prepare the application for deployment as a single Render web service, with Flask serving both the frontend and backend. Avoid separate GitHub Pages hosting for the application itself if it is unnecessary.
+
+4. Configure the production startup command, Python version, dependencies, static file paths, and any necessary environment settings.
+
+5. Verify that the frontend works correctly with the API when both are served from the same production origin.
+
+6. Review the GitHub Actions workflow and ensure it is ready to run when pushed.
+
+7. Identify one manageable but meaningful quantitative code improvement that I can personally implement. Give me the exact file, function, explanation, and implementation guidance. Do not implement this particular improvement yourself.
+
+8. Check the README against the project requirements and tell me what I personally need to write or update.
+
+9. Run the full test suite again and commit the review and deployment preparation changes.
+
+10. Append this actual prompt and the results to prompt_log.md.
+
+Do not write my personal reflection, fabricate human contributions, or invent development history.
+
+At the end, provide:
+- Review findings and fixes.
+- Final test results.
+- Instructions for my manual code contribution.
+- Exact steps to create a public GitHub repository and push the existing local repository without GitHub CLI.
+- Exact Render configuration settings.
+- Remaining submission requirements.
+
+Keep everything concise. The priority is getting the existing application deployed and ready for submission.
+```
+
+### Decisions stated in my prompt
+- I viewed the interface myself and approved the overall design.
+- Deploy as a single Render web service, with Flask serving the frontend and the API. No separate GitHub Pages hosting.
+- No major new features. Claude Code must not implement the suggested quantitative improvement; I will implement it myself.
+
+### What Claude Code did
+The full findings are in `REVIEW.md`.
+
+**High priority**
+- **H1: the frontend would not work in production.** `api.js` chose the API URL `http://127.0.0.1:5050` on any origin other than port 5050 or `github.io`, so on Render the page would have called the visitor's own machine.
+  - Reproduced by serving the app with gunicorn on port 8080: "Backend unreachable", and every API request went to `127.0.0.1:5050`.
+  - Fixed: the default is now same-origin. Only the local static dev server (`localhost:8000`) uses the local backend URL. A regression test was added.
+
+**Medium priority**
+- **M1: contrast.** `--faint` was 2.9:1 against the panels and is now 4.7:1. `--muted` went from 5.0:1 to 6.0:1.
+- **M2: security.** Added a Content-Security-Policy and the nosniff, X-Frame-Options and Referrer-Policy headers, plus a SHA-384 integrity hash on the Plotly CDN script.
+- **M3: CI.** Updated to `checkout@v5` and `setup-python@v6`, with read-only permissions, a timeout, the Python version taken from `.python-version`, and a JS syntax check step.
+- **M4: deployment configuration.** Added `render.yaml` and `.python-version` (3.13.3). Updated SPEC §9 and the README for a single Render service.
+
+**Low priority:** eight items accepted and documented in `REVIEW.md`. The only code change among them: an unexpected `ValueError` that becomes a 400 is now also logged as a warning.
+
+**Verification**
+- **pytest:** **254 passed** (252 + 2 new), also with `-W error`.
+- **Production-like run:** gunicorn with the Render start command on port 8080, then the 50-check Playwright suite in Chrome. **50/50 passed with no console errors.** That means no CSP violations, the Plotly integrity hash was accepted, and every request went to the same origin.
+- **Local modes:** :5050 (Flask) and :8000 (static server calling :5050) both still work.
+- **Dependencies:** `pip download` confirmed that the pinned NumPy 2.5.5 and SciPy 1.18.1 have manylinux wheels for CPython 3.13, so Render won't compile them.
+
+**Issues encountered**
+- The new CSP blocked Playwright's `wait_for_function`, which uses `eval` inside the page. The browser-check script was changed to locator-based waits; the CSP was not weakened.
+- A loop variable named `expect` in that script shadowed Playwright's `expect` and had to be renamed.
+
+**Suggested improvement for me to implement (not implemented by Claude Code):** antithetic variates in `simulate_gbm_paths` in `backend/quant/monte_carlo.py`.
+
+### My review / decisions
+- _To be completed by me._
+
+### My manual code contribution
+- _To be completed by me after implementing and testing the suggested improvement (or another change of my own)._

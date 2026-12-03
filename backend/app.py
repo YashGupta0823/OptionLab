@@ -47,6 +47,13 @@ DEFAULT_ALLOWED_ORIGINS = (
     "http://localhost:5050,http://127.0.0.1:5050,"
     "http://localhost:8000,http://127.0.0.1:8000"
 )
+# Scripts only from this origin and the pinned Plotly CDN file (which also has
+# an integrity hash in index.html). Inline styles are needed by Plotly.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self' https://cdn.plot.ly; "
+    "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; "
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+)
 SAMPLE_PATHS = 40  # paths returned for plotting; statistics use all paths
 
 PRESET_INFO = {
@@ -129,6 +136,14 @@ def create_app() -> Flask:
     }
 
     @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+        return response
+
+    @app.after_request
     def add_cors_headers(response):
         origin = request.headers.get("Origin")
         if origin and (origin in allowed_origins or "*" in allowed_origins):
@@ -147,7 +162,9 @@ def create_app() -> Flask:
 
     @app.errorhandler(ValueError)
     def handle_value_error(exc: ValueError):
-        # The quant engines raise ValueError only for invalid inputs.
+        # The quant engines raise ValueError only for invalid inputs. Logged so
+        # that an unexpected ValueError (a bug) is still visible in server logs.
+        log.warning("Rejected request with ValueError: %s", exc)
         return jsonify(error=str(exc)), 400
 
     @app.errorhandler(HTTPException)

@@ -1,15 +1,17 @@
 // API client: the only file that knows the backend URL and how to call it.
 
-// Set this to the Render URL when the backend is deployed (Phase 7).
-const PRODUCTION_API_BASE = "";
+// In production (Render) and with `python -m backend.app`, Flask serves this
+// page and the API from the same origin, so requests use relative URLs.
+// Only the optional local static server (python -m http.server 8000) needs
+// the cross-origin URL of the local Flask backend.
+const LOCAL_STATIC_DEV_PORT = "8000";
+const LOCAL_API_BASE = "http://127.0.0.1:5050";
 
 function resolveApiBase() {
   if (window.OPTIONLAB_API_BASE !== undefined) return window.OPTIONLAB_API_BASE;
-  if (location.hostname.endsWith("github.io")) return PRODUCTION_API_BASE;
-  // Served by Flask itself (python -m backend.app): same origin.
-  if (location.port === "5050") return "";
-  // Any other local static server: talk to the local Flask backend.
-  return "http://127.0.0.1:5050";
+  const isLocalHost = ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (isLocalHost && location.port === LOCAL_STATIC_DEV_PORT) return LOCAL_API_BASE;
+  return ""; // same origin
 }
 
 export const API_BASE = resolveApiBase();

@@ -214,3 +214,20 @@ def test_cors_allows_configured_origin_only(client, monkeypatch):
 def test_oversized_request_rejected(client):
     response = client.post("/api/price", data="x" * 100_000, content_type="application/json")
     assert response.status_code == 413
+
+
+def test_security_headers(client):
+    response = client.get("/api/health")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    csp = response.headers["Content-Security-Policy"]
+    assert "script-src 'self' https://cdn.plot.ly" in csp and "frame-ancestors 'none'" in csp
+
+
+def test_frontend_uses_same_origin_api_by_default():
+    # Regression: the page once called http://127.0.0.1:5050 from any origin
+    # other than port 5050, which breaks a single-origin Render deployment.
+    from pathlib import Path
+    source = (Path(__file__).resolve().parents[1] / "frontend/js/api.js").read_text()
+    assert 'return ""; // same origin' in source
+    assert "github.io" not in source

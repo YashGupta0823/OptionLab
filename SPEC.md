@@ -319,9 +319,14 @@ Approach: write the tests for each `quant` module alongside the module (test-fir
 
 ---
 
-## 9. Deployment plan (later phase, not yet done)
-- **Backend (Render, free tier):** build `pip install -r requirements.txt`; start `gunicorn backend.app:app`. Environment variable `ALLOWED_ORIGIN` set to the GitHub Pages URL. Note: free instances sleep when idle, so the first request can take ~30 s; the frontend calls `/api/health` on load and shows a "waking server" message.
-- **Frontend (GitHub Pages):** serve the `frontend/` folder. The backend base URL is a single constant in `js/api.js` (localhost when running locally).
+## 9. Deployment (single Render web service)
+*Revised in the final review: the original plan split the frontend (GitHub Pages) from the backend (Render). One service is simpler and needs no CORS in production.*
+- **Render web service (free tier):** Flask serves both `/api/*` and the `frontend/` files from the same origin, so the frontend uses relative API URLs.
+- **Build:** `pip install -r requirements.txt`.
+- **Start:** `gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile -`.
+- **Health check:** `/api/health`. **Python:** 3.13.3 (`.python-version` and `PYTHON_VERSION`).
+- **Configuration:** all settings are in `render.yaml`. `ALLOWED_ORIGINS` is only needed if the frontend is ever hosted on another origin.
+- **Cold starts:** free instances sleep when idle, so the first page load can take about a minute.
 
 ## 10. Implementation phases
 1. `quant/black_scholes.py` + tests (M1, M2)

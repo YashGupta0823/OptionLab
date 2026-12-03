@@ -3,8 +3,8 @@
 
 const COLORS = {
   text: "#d4dae3",
-  muted: "#7c8696",
-  faint: "#566070",
+  muted: "#8a94a6",
+  faint: "#76819a",
   grid: "#19202b",
   rule: "#2a3444",
   plot: "#0b1018",
