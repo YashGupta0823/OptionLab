@@ -712,3 +712,92 @@ Keep your response concise and actionable.
 
 ### My review / decisions
 - *(From Prompt 8.)* I reported that my professor updated the instructions in class to permit full AI assistance. I asked Claude Code to implement the probability-of-profit standard error and finish the documentation, testing, push and deployment checks.
+
+---
+
+## Prompt 8 — Final implementation, documentation and handoff (2026-12-02)
+
+### Prompt (verbatim)
+
+```
+We are finalizing OptionLab for my university final project submission. My professor has updated the instructions in class to permit full AI assistance.
+
+Complete all the remaining development and documentation tasks in one session.
+
+**1. Quantitative improvement**
+- Implement the probability-of-profit standard error improvement you previously recommended.
+- Update the RiskMetrics data structure and risk_metrics function.
+- Display the standard error in the Monte Carlo Risk interface.
+- Add meaningful tests for the calculation.
+- Verify that the API correctly exposes the new metric.
+
+**2. Final documentation**
+- Finalize README.md with the live application URL, project description, features, installation instructions, architecture, mathematical assumptions, testing, security, and AI usage.
+- Keep the README concise and professional.
+- Capture screenshots of the three main application views and include them in the README.
+- Remove unnecessary placeholders.
+- Ensure SPEC.md and REVIEW.md accurately reflect the final implementation.
+- Complete prompt_log.md using the actual development history and verbatim prompts.
+- Accurately distinguish between AI implementation and my design decisions. Do not invent manual contributions or development hours.
+- Keep REFLECTION.md separate from README.md. Leave any personal experiences or opinions for me to confirm rather than inventing them.
+
+**3. Final testing**
+- Run the entire pytest suite.
+- Run JavaScript syntax checks.
+- Verify the application locally.
+- Fix any regressions introduced by the new feature.
+- Do not add unnecessary features.
+
+**4. GitHub and deployment**
+- Commit all completed changes with meaningful commit messages.
+- Push everything to the existing GitHub repository.
+- Verify that GitHub Actions passes on the latest commit.
+- Verify that Render deploys the latest version.
+- Test the public health endpoint and the new probability-of-profit standard error functionality.
+
+Repository: https://github.com/YashGupta0823/OptionLab
+
+Live application: https://optionlab-rwte.onrender.com
+
+**5. Final handoff**
+- Append this prompt verbatim and the actual results to prompt_log.md.
+- Make sure all documentation changes are committed and pushed.
+- Ensure the final GitHub Actions run passes.
+- Report the final test count, commit hashes, deployment status, and any remaining tasks that genuinely require my involvement.
+
+Complete everything you can autonomously. Do not stop for unnecessary confirmations. Do not fabricate testing results, personal experiences, or contributions.
+
+The priority is completing the project efficiently and satisfying all submission requirements.
+```
+
+### What I did before this prompt
+- I added `prob_profit_std_error: float` to `RiskMetrics` in `backend/quant/monte_carlo.py`. Claude Code found it as an uncommitted edit and kept it unchanged.
+
+### What Claude Code did
+**Feature** (`ce57224`)
+- `risk_metrics` computes `prob_profit_std_error = sqrt(p (1 - p) / n)`, the binomial standard error of a sample proportion. It is documented in the module docstring.
+- `/api/simulate` exposes the new field automatically, because the API already returns every `RiskMetrics` field. No API code change was needed.
+- **Interface:** the Monte Carlo Risk view shows "P&L at expiry > 0, ± x.x% std. error" under Prob. of profit. Model Notes explain the formula.
+- **Tests (+3):**
+  - a known-sample value;
+  - exactly 0 when all outcomes agree (parametrised: all profit, all loss);
+  - agreement within 20% with the observed spread of the estimate across 200 seeds, and halving when the paths are quadrupled;
+  - an extra API assertion that the field equals sqrt(p(1−p)/2000).
+
+**Documentation** (`5b04746`)
+- **README.md finalised:** live URL, screenshots, features, install, architecture, testing/CI, security, deployment and limitations. The AI usage section is based only on decisions recorded in this log. The placeholders were removed.
+- **REFLECTION.md created:** Part A is a factual process record from the Git history. Part B's personal sections are left for me.
+- **Screenshots:** `docs/screenshots/` (pricer, strategy with an iron condor, Monte Carlo), captured from the local app in Chrome.
+- **SPEC.md / REVIEW.md:** describe the new metric and the 257-test count. The antithetic-variates suggestion is marked as not implemented.
+- **prompt_log.md:** each "My review / decisions" placeholder was replaced with the decisions recorded in the next prompt, citing that prompt. A note at the top explains this. My field edit is recorded as my contribution.
+
+**Verification (actual results)**
+- **pytest:** **257 passed**, also with `-W error`. `node --check` passed on all frontend JS.
+- **Local:** the Playwright suite in Chrome against `python -m backend.app`, with a new check for the standard-error label: **51/51 passed, no console errors.** The label showed "± 1.1%" for 2,000 paths at p ≈ 0.508, which matches sqrt(0.25/2000) ≈ 1.12%.
+- **GitHub:** pushed `b69ca86`, `ce57224` and `5b04746`. The GitHub Actions "Tests" run on `5b04746` completed with **success** (run 47008008113).
+- **Render:** the live `/api/simulate` returned `prob_profit = 0.36` and `prob_profit_std_error = 0.010733`, which matches sqrt(0.36 × 0.64 / 2000), so the latest version is deployed. `/api/health` returned 200 `{"status":"ok"}`. The live Playwright suite passed **51/51 with no console errors**.
+- **Regressions:** none found.
+
+### Remaining for me
+- Write Part B of REFLECTION.md, the personal reflection.
+- Optionally, review the AI usage section of README.md and the decision summaries in this log, and correct them if any wording misstates my intentions.
