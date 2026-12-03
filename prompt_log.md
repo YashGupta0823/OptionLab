@@ -1,6 +1,8 @@
 # Prompt Log
 
 **Development tool:** Claude Code (Anthropic's agentic coding assistant), model Claude Opus 5.5, used through the VS Code extension.
+**Note on the "My review / decisions" sections:** each one summarises decisions that appear in my *next* prompt, and names that prompt as its source. They were filled in by Claude Code in Prompt 8 from the verbatim prompts in this log, not from separate notes.
+
 **Purpose of this log:** to record each prompt I give the AI, what it produced, and what I reviewed, changed, or decided myself, so that AI-generated work and my own contributions are clearly separated.
 
 ---
@@ -78,7 +80,7 @@ Stop after completing this initialization phase so I can review the architecture
 - Made the initial commit.
 
 ### My review / decisions
-- _To be completed by me after reviewing SPEC.md: which architecture decisions I accept, change, or reject, and why._
+- *(From Prompt 2.)* I approved: all quantitative calculations on the Python backend, with frontend debouncing later; one shared expiration date for all legs of a strategy in the MVP; and the modular, stateless architecture.
 
 ---
 
@@ -185,7 +187,7 @@ These architecture decisions from the Prompt 1 review are written in the prompt 
 **Not built (as instructed):** frontend, strategy engine, Monte Carlo engine, Flask API.
 
 ### My review / decisions
-- _To be completed by me after reviewing the implementation and tests._
+- *(From Prompt 3.)* I accepted the Black-Scholes engine ("complete, and all 85 existing tests pass") and moved to Phase 2, adding new requirements: explicit entry premiums, a contract multiplier, exact max profit/loss and breakevens (not grid-based), JSON-safe unbounded values, and tests that catch reversed long/short positions and double-counted premiums.
 
 ---
 
@@ -326,7 +328,7 @@ These Phase 2 requirements come from my prompt above and change the original SPE
 **Not built (as instructed):** Monte Carlo, Flask endpoints, frontend.
 
 ### My review / decisions
-- _To be completed by me after reviewing the strategy engine._
+- *(From Prompt 4.)* "I approve the existing design decisions and sign conventions." I asked for the Monte Carlo engine, Flask API and frontend in one session, with a separate commit for each part, and the frontend design direction (dark navy, restrained blue, green/red only for P&L).
 
 ---
 
@@ -522,7 +524,7 @@ Complete all four parts before stopping.
 **Not done (as instructed):** no GitHub remote, no deployment, no personal reflection.
 
 ### My review / decisions
-- _To be completed by me after reviewing and testing the application myself._
+- *(From Prompt 5.)* "The application is working locally, and I have personally viewed the interface. I am happy with the overall design." I chose deployment as a single Render web service, with no separate GitHub Pages hosting.
 
 ---
 
@@ -604,10 +606,12 @@ The full findings are in `REVIEW.md`.
 **Suggested improvement for me to implement (not implemented by Claude Code):** antithetic variates in `simulate_gbm_paths` in `backend/quant/monte_carlo.py`.
 
 ### My review / decisions
-- _To be completed by me._
+- *(From Prompt 6.)* I created the GitHub repository, pushed the code and deployed the app on Render (https://optionlab-rwte.onrender.com). I reported the first CI failure and chose the fix direction: `ubuntu-24.04` and Python `'3.13'`.
 
 ### My manual code contribution
-- _To be completed by me after implementing and testing the suggested improvement (or another change of my own)._
+- *(From Prompt 8.)* The suggested antithetic-variates change was not implemented.
+- I started the probability-of-profit standard error myself: I added the `prob_profit_std_error: float` field to `RiskMetrics`. It was an uncommitted edit, observed at the start of Prompt 8.
+- With full AI assistance permitted, Claude Code completed the calculation, interface, tests and documentation in `ce57224`.
 
 ---
 
@@ -662,7 +666,7 @@ Report the changes, test results, and commit hash.
 - Whether the new CI run passes on GitHub is confirmed only after the push, on the Actions tab.
 
 ### My review / decisions
-- _To be completed by me._
+- *(From Prompt 7.)* I confirmed the deployment works and that GitHub Actions passed on `9aced9e`.
 
 ---
 
@@ -707,4 +711,4 @@ Keep your response concise and actionable.
 - **prompt_log.md check:** all seven prompts are recorded verbatim with decisions, bugs, testing, deployment and the CI fix. My own sections are still empty.
 
 ### My review / decisions
-- _To be completed by me._
+- *(From Prompt 8.)* I reported that my professor updated the instructions in class to permit full AI assistance. I asked Claude Code to implement the probability-of-profit standard error and finish the documentation, testing, push and deployment checks.

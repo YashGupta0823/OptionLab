@@ -154,7 +154,7 @@ $$S_{t+\Delta t} = S_t \exp\!\left[\left(\mu - \tfrac12\sigma^2\right)\Delta t +
 - Fully vectorised: one `(n_paths, n_steps)` normal draw, then `cumsum` of log-returns.
 - `numpy.random.default_rng(seed)` with an optional seed for reproducible results and tests.
 - Output: a small sample of paths for plotting (e.g. 50), percentile bands (5/25/50/75/95), and terminal-price statistics.
-- If a strategy is supplied: distribution of expiry P&L, probability of profit, expected P&L, 95% Value-at-Risk and Expected Shortfall (CVaR).
+- If a strategy is supplied: distribution of expiry P&L, probability of profit (with its binomial standard error √(p(1−p)/n)), expected P&L (with standard error), 95% Value-at-Risk and Expected Shortfall (CVaR).
 - Limits for a free-tier server: `n_paths ≤ 10 000`, `n_steps ≤ 365`.
 
 ---
@@ -242,7 +242,8 @@ Base path `/api`. All requests and responses are JSON. Numbers are decimals (σ 
 // response
 {"time_grid": [...], "sample_paths": [[...], ...], "percentiles": {"p5": [...], "p50": [...], "p95": [...]},
  "terminal": {"mean": ..., "std": ..., "histogram": {...}},
- "strategy": {"prob_profit": ..., "expected_pnl": ..., "var_95": ..., "cvar_95": ...}}
+ "strategy": {"prob_profit": ..., "prob_profit_std_error": ..., "expected_pnl": ...,
+              "expected_pnl_std_error": ..., "var": ..., "cvar": ..., "histogram": {...}}}
 ```
 (The `/api/price` and bull-call-spread numbers above were checked against the §4 formulas. The strategy figures are per share, i.e. multiplier 1; with the default multiplier of 100 they are ×100, while breakevens are unchanged. `...` marks values left out here. If this document and the tests disagree, the tests are authoritative.)
 

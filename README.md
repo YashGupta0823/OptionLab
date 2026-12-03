@@ -6,20 +6,18 @@ Interactive European options pricing and quantitative risk analytics: Black-Scho
 - **Repository:** <https://github.com/YashGupta0823/OptionLab>
 - **Health check:** <https://optionlab-rwte.onrender.com/api/health>
 
-> **Authorship of this README.** Sections marked *(AI-drafted)* were written by Claude Code, the AI assistant used to build this project, and checked against the code. Sections marked *(Author)* are for me to write myself. The full prompt history and the split between AI and human work are in [prompt_log.md](prompt_log.md).
+![Strategy Builder: iron condor with exact breakevens, position Greeks and a spot × volatility heatmap](docs/screenshots/strategy.png)
 
----
-
-## Features *(AI-drafted)*
+## Features
 
 | View | What it does |
 |---|---|
 | **Options Pricer** | Call and put prices and all five Greeks (Delta, Gamma, Theta per day, Vega and Rho per 1 percentage point). Interactive spot, strike, days to expiry, volatility and rate inputs. P&L chart at expiry and today. |
 | **Strategy Builder** | Seven presets (long call, long put, bull call spread, bear put spread, long straddle, long strangle, iron condor). Add, remove and edit legs. Fixed entry premiums. Contract multiplier. Exact max profit/loss (including unlimited) and breakevens. Position Greeks. Expiry and mark-to-model P&L charts. Spot × volatility scenario heatmap. |
-| **Monte Carlo Risk** | Geometric Brownian motion paths with a chosen number of paths and steps and an optional seed. Risk-neutral or custom drift, clearly labelled. Probability of profit, expected P&L with standard error, 95% VaR and CVaR, P&L histogram. |
+| **Monte Carlo Risk** | Geometric Brownian motion paths with a chosen number of paths and steps and an optional seed. Risk-neutral or custom drift, clearly labelled. Probability of profit and expected P&L, each with its standard error. 95% VaR and CVaR, P&L histogram. |
 | **Model Notes** | Assumptions, units, edge cases and limitations of the models. |
 
-## Architecture *(AI-drafted)*
+## Architecture
 
 ```
 Browser (HTML/CSS/vanilla JS + Plotly)  ──JSON──▶  Flask (backend/app.py)  ──▶  backend/quant/*  (NumPy/SciPy)
@@ -44,9 +42,9 @@ Details: [SPEC.md](SPEC.md) (design, maths, API, acceptance criteria).
 | `backend/quant/validation.py` | Request validation and resource limits |
 | `backend/app.py` | Flask routes, error handling, security headers |
 | `frontend/` | `index.html`, `css/styles.css`, `js/api.js` (requests), `js/charts.js` (plots), `js/main.js` (state and UI) |
-| `tests/` | 254 pytest tests: unit, statistical and API |
+| `tests/` | 257 pytest tests: unit, statistical and API |
 
-## Run locally *(AI-drafted)*
+## Run locally
 
 ```bash
 git clone https://github.com/YashGupta0823/OptionLab.git
@@ -63,17 +61,17 @@ Requires Python 3.13. The charts load Plotly.js from a CDN, so the browser needs
 
 Optional: to serve the frontend from a separate static server, keep the backend running and in a second terminal run `cd frontend && python3 -m http.server 8000`, then open <http://127.0.0.1:8000>.
 
-## Testing and CI *(AI-drafted)*
+## Testing and CI
 
-- **254 pytest tests:**
+- **257 pytest tests:**
   - textbook Black-Scholes values, put-call parity, and Greeks vs finite differences;
   - exact strategy analytics, including tests that fail if long/short is reversed or premiums are double-counted;
-  - Monte Carlo results within 3 standard errors of theory;
+  - Monte Carlo results within 3 standard errors of theory, and the probability-of-profit standard error checked against the spread across 200 seeds;
   - API validation, errors, CORS and security headers.
 - **GitHub Actions** (`.github/workflows/tests.yml`, Ubuntu 24.04, Python 3.13) runs pytest and a JavaScript syntax check on every push and pull request.
 - **Browser workflows** were checked with Playwright scripts run locally and against the live site. They are not in CI.
 
-## Security *(AI-drafted)*
+## Security
 
 - **Input validation:** every API field is checked against explicit ranges (`backend/quant/validation.py`). Errors return HTTP 400 naming the field. Unexpected errors return a generic 500 without a stack trace.
 - **Resource limits:**
@@ -89,7 +87,7 @@ Optional: to serve the frontend from a separate static server, keep the backend 
 - **CORS:** off in production (same origin). An allow-list from `ALLOWED_ORIGINS` is used only for local development.
 - **Known limitation:** no per-client rate limiting. See [REVIEW.md](REVIEW.md).
 
-## Deployment *(AI-drafted)*
+## Deployment
 
 One Render web service, configured in `render.yaml`:
 
@@ -105,14 +103,14 @@ One Render web service, configured in `render.yaml`:
 | `PORT` | `5050` locally (Render sets it in production) | Port to listen on |
 | `ALLOWED_ORIGINS` | localhost:5050 and :8000 | CORS allow-list. Not needed in production. |
 
-## Model assumptions and limitations *(AI-drafted)*
+## Model assumptions and limitations
 
 - **Models:** Black-Scholes for European options with no dividends, constant volatility and rate, and T = days ÷ 365. Monte Carlo uses GBM, which has no jumps or fat tails.
 - **Monte Carlo probabilities are model outputs:** risk-neutral by default, or conditional on a drift you choose. They are not forecasts.
 - **Strategies:** all legs share one expiry. There are no stock legs, American options or volatility smile.
 - **Purpose:** education and analysis only. This is not trading advice.
 
-## Documentation *(AI-drafted)*
+## Documentation
 
 - [SPEC.md](SPEC.md): architecture, maths, API, acceptance criteria, testing strategy
 - [REVIEW.md](REVIEW.md): final code review findings and fixes
@@ -120,18 +118,26 @@ One Render web service, configured in `render.yaml`:
 
 ---
 
-## Screenshots *(Author)*
+## Screenshots
 
-_To be added by me (images saved in `docs/`)._
+| Options Pricer | Monte Carlo Risk |
+|---|---|
+| ![Options Pricer](docs/screenshots/pricer.png) | ![Monte Carlo Risk](docs/screenshots/montecarlo.png) |
 
-## AI usage and my contributions *(Author)*
+The Strategy Builder is shown at the top of this README.
 
-_To be written by me. A summary of how I used Claude Code, what I decided, reviewed, tested and changed myself, with links to the relevant prompt_log.md entries._
+## AI usage
 
-## My manual code contribution *(Author)*
+The course permits full AI assistance. OptionLab was built with **Claude Code** (Anthropic, model Claude Opus 5.5) in the VS Code extension. Every prompt is recorded verbatim in [prompt_log.md](prompt_log.md), with what the AI did and the decisions I made.
 
-_To be written by me after implementing it: what I changed, why, and how I tested it._
+- **Claude Code** wrote the code, tests and documentation (including this README, SPEC.md and REVIEW.md). It also ran the tests and the browser checks, found and fixed bugs, and made the commits.
+- **My decisions and actions, as recorded in my prompts:**
+  - the project idea, feature set and technology stack, and the constraints (no paid APIs or keys, a phased test-driven build);
+  - the requirements for each phase, for example explicit entry premiums, a contract multiplier, exact (not grid-based) max profit/loss and breakevens, tests that catch reversed positions and double-counted premiums, and clearly labelled Monte Carlo drift;
+  - approving the architecture and sign conventions, and reviewing the interface myself;
+  - choosing a single Render service, creating the GitHub repository, deploying to Render, and reporting the CI failure together with the fix direction;
+  - adding the `prob_profit_std_error` field to `RiskMetrics`.
 
-## Reflection *(Author)*
+## Reflection
 
-_To be written by me._
+See [REFLECTION.md](REFLECTION.md).

@@ -51,5 +51,8 @@
 
 **Deployment check:** at <https://optionlab-rwte.onrender.com>, `/api/health` returns 200 and the 50-check browser suite passes with no console errors.
 
-## Suggested improvement for the author (not implemented)
-Add antithetic variates to `simulate_gbm_paths` in `backend/quant/monte_carlo.py`, a variance-reduction technique. The guidance is in the final message of the review session and in `prompt_log.md`. It is left for the author to implement.
+## Post-review change
+- **Probability-of-profit standard error** (`ce57224`): `risk_metrics` now returns `prob_profit_std_error = √(p(1−p)/n)`. It is exposed by `/api/simulate` and shown in the Monte Carlo view. Tests check a known value, zero when every outcome agrees, agreement with the observed spread across 200 seeds, and 1/√n scaling. Test count after this change: 257. Re-verified locally in Chrome (51/51 checks).
+
+## Further improvement, not implemented
+Antithetic variates in `simulate_gbm_paths` (`backend/quant/monte_carlo.py`), a variance-reduction technique that pairs each draw Z with −Z. Not implemented. It would need an even `n_paths` and a standard error computed from pair averages, because the paired paths are not independent.
