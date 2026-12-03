@@ -2,7 +2,10 @@
 
 Interactive European options pricing and quantitative risk analytics: Black-Scholes pricing, Greeks, multi-leg strategy P&L, and Monte Carlo simulation, with a dark financial-terminal interface.
 
-> **Status:** core MVP implemented, reviewed ([REVIEW.md](REVIEW.md)) and prepared for deployment as one Render web service. See [SPEC.md](SPEC.md) for the design.
+- **Live application:** <https://optionlab-rwte.onrender.com> (Render free tier: the first visit after a period of inactivity can take about a minute)
+- **Repository:** <https://github.com/YashGupta0823/OptionLab>
+
+> **Status:** core MVP implemented, reviewed ([REVIEW.md](REVIEW.md)) and deployed as one Render web service. See [SPEC.md](SPEC.md) for the design.
 
 ## Run locally
 
@@ -28,7 +31,7 @@ cd frontend && python3 -m http.server 8000   # then open http://127.0.0.1:8000
 pytest            # 254 tests: Black-Scholes, strategies, Monte Carlo, API
 ```
 
-GitHub Actions runs the same suite on every push and pull request (`.github/workflows/tests.yml`).
+GitHub Actions runs the same suite on every push and pull request (`.github/workflows/tests.yml`, Ubuntu 24.04, Python 3.13).
 
 ## Structure
 
@@ -51,7 +54,7 @@ GitHub Actions runs the same suite on every push and pull request (`.github/work
 
 ## Deployment (Render, single web service)
 
-Flask serves both the API and the frontend, so the whole app is one Render web service. `render.yaml` contains the full configuration:
+Deployed at <https://optionlab-rwte.onrender.com> (health check: <https://optionlab-rwte.onrender.com/api/health>). Flask serves both the API and the frontend, so the whole app is one Render web service. `render.yaml` contains the full configuration:
 - **Build:** `pip install -r requirements.txt`
 - **Start:** `gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile -`
 - **Health check:** `/api/health`

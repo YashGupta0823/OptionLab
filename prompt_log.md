@@ -608,3 +608,58 @@ The full findings are in `REVIEW.md`.
 
 ### My manual code contribution
 - _To be completed by me after implementing and testing the suggested improvement (or another change of my own)._
+
+---
+
+## Prompt 6 — Fix the first CI failure; verify the live deployment (2026-12-02)
+
+### Prompt (verbatim)
+
+```
+OptionLab has been successfully deployed on Render.
+
+Live application: https://optionlab-rwte.onrender.com
+
+GitHub repository: https://github.com/YashGupta0823/OptionLab
+
+However, the first GitHub Actions workflow failed with this exact error:
+
+"The version '3.13.3' with architecture 'x64' was not found for Ubuntu 26.04."
+
+Fix .github/workflows/tests.yml by using a compatible runner and available Python 3.13 version. Prefer ubuntu-24.04 and python-version: '3.13'.
+
+Do not change the working Render deployment configuration unnecessarily.
+
+Run the local tests again, document the actual CI failure and fix in prompt_log.md, commit the changes, and push to GitHub.
+
+Also update the deployment links in README.md and verify the public application's health endpoint and major functionality.
+
+Do not add any new features.
+
+Report the changes, test results, and commit hash.
+```
+
+### Facts stated in my prompt
+- I created the GitHub repository, pushed the code, and deployed the application on Render.
+- I observed the first GitHub Actions run fail and reported its error message.
+- I chose the fix direction: `ubuntu-24.04` and `python-version: '3.13'`.
+
+### CI failure and fix
+- **Failure (from the GitHub Actions log, as reported in my prompt):** `The version '3.13.3' with architecture 'x64' was not found for Ubuntu 26.04.`
+- **Cause:** `runs-on: ubuntu-latest` resolved to Ubuntu 26.04, and the workflow read the exact patch version 3.13.3 from `.python-version` (a Phase 5 change by Claude Code). `actions/setup-python` had no prebuilt 3.13.3 for that image.
+- **Fix (by Claude Code):** in `.github/workflows/tests.yml`, `runs-on: ubuntu-24.04` and `python-version: "3.13"` instead of `python-version-file`. The Render configuration (`render.yaml`, `.python-version` = 3.13.3) was left unchanged because the deployment works.
+
+### What Claude Code verified
+- **Local tests:** **254 passed**, also with `-W error`. The workflow's `node --check` step also passes locally.
+- **Live API:**
+  - `/api/health` returned `{"status":"ok"}` (HTTP 200).
+  - The response headers include the CSP, nosniff and X-Frame-Options.
+  - `/api/price` returned the expected values.
+  - `/api/strategy/payoff` for the 95/105 bull call spread returned net premium −5.2365, max profit 4.7635 and breakeven 100.2365.
+  - An oversized simulation was rejected with a field-specific 400 error.
+- **Live browser run:** the same 50-check Playwright suite used in Phase 5, run in Chrome against https://optionlab-rwte.onrender.com: **50/50 passed with no console errors**.
+- **README.md:** added the live application and repository links.
+- Whether the new CI run passes on GitHub is confirmed only after the push, on the Actions tab.
+
+### My review / decisions
+- _To be completed by me._
