@@ -134,6 +134,8 @@ def test_simulate_with_strategy(client):
     st = data["strategy"]
     assert st["cvar"] <= st["var"] <= st["expected_pnl"]
     assert 0 <= st["prob_profit"] <= 1
+    p = st["prob_profit"]
+    assert st["prob_profit_std_error"] == pytest.approx(math.sqrt(p * (1 - p) / 2000))
     assert sum(st["histogram"]["counts"]) == 2000
     # Same seed -> identical results
     assert post(client, "/api/simulate", body).get_json() == data

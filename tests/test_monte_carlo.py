@@ -77,6 +77,32 @@ def test_risk_metric_definitions_on_known_sample():
     assert m.expected_pnl == pytest.approx(-0.5)
     assert m.var == pytest.approx(np.quantile(pnl, 0.05))     # -45.05
     assert m.cvar == pytest.approx(np.mean([-50, -49, -48, -47, -46]))
+    assert m.prob_profit_std_error == pytest.approx(math.sqrt(0.49 * 0.51 / 100))
+
+
+@pytest.mark.parametrize("pnl", [np.full(500, 10.0), np.full(500, -10.0)])
+def test_prob_profit_std_error_is_zero_when_all_outcomes_agree(pnl):
+    m = risk_metrics(pnl)
+    assert m.prob_profit in (0.0, 1.0)
+    assert m.prob_profit_std_error == 0.0
+
+
+def test_prob_profit_std_error_matches_spread_across_seeds():
+    # The binomial standard error should describe how much the estimated
+    # probability of profit actually varies from one seed to the next.
+    strategy = long_call(S0, T0, R0, VOL0, strike=100, multiplier=1)
+    estimates, reported = [], []
+    for seed in range(200):
+        sim = simulate_gbm_paths(S0, T0, R0, VOL0, n_paths=1000, n_steps=1, seed=seed)
+        m = risk_metrics(strategy_pnl_distribution(strategy, sim.terminal_prices))
+        estimates.append(m.prob_profit)
+        reported.append(m.prob_profit_std_error)
+    # The standard deviation of 200 seed estimates is itself noisy (about 5%), so allow 20%
+    assert np.std(estimates, ddof=1) == pytest.approx(np.mean(reported), rel=0.2)
+    # Quadrupling the paths halves the standard error
+    sim = simulate_gbm_paths(S0, T0, R0, VOL0, n_paths=4000, n_steps=1, seed=0)
+    m4 = risk_metrics(strategy_pnl_distribution(strategy, sim.terminal_prices))
+    assert m4.prob_profit_std_error == pytest.approx(np.mean(reported) / 2, rel=0.1)
 
 
 def test_risk_metric_ordering_for_presets():

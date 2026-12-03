@@ -16,6 +16,10 @@ Drift assumption (what the probabilities mean)
     Either way the results are model outputs under GBM (constant volatility,
     no jumps, no fat tails), not guaranteed outcomes.
 
+Probability of profit is a sample proportion, reported with its binomial
+standard error sqrt(p (1 - p) / n_paths), which measures how much the
+estimate would vary between seeds.
+
 Risk metrics are computed on the strategy's P&L **at expiry** (undiscounted,
 in position dollars, entry premiums not compounded), using
 ``strategies.expiry_pnl``. VaR and CVaR are expressed as P&L values (losses
@@ -58,6 +62,7 @@ class RiskMetrics:
     """Summary statistics of a simulated P&L distribution (position dollars)."""
 
     prob_profit: float          # fraction of outcomes with P&L > 0
+    prob_profit_std_error: float  # binomial standard error sqrt(p(1 - p) / n)
     expected_pnl: float         # sample mean
     expected_pnl_std_error: float
     std_pnl: float
@@ -139,8 +144,12 @@ def risk_metrics(pnl: NDArray[np.float64], confidence: float = 0.95) -> RiskMetr
     var = float(np.quantile(pnl, 1 - confidence))
     tail = pnl[pnl <= var]
     std = float(pnl.std(ddof=1)) if pnl.size > 1 else 0.0
+    # Probability of profit is a sample proportion of n independent paths, so
+    # its standard error is the binomial sqrt(p (1 - p) / n).
+    prob_profit = float(np.mean(pnl > 0))
     return RiskMetrics(
-        prob_profit=float(np.mean(pnl > 0)),
+        prob_profit=prob_profit,
+        prob_profit_std_error=math.sqrt(prob_profit * (1 - prob_profit) / pnl.size),
         expected_pnl=float(pnl.mean()),
         expected_pnl_std_error=std / math.sqrt(pnl.size),
         std_pnl=std,

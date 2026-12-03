@@ -513,11 +513,13 @@ function renderMonteCarlo(data) {
   if (!st) {
     for (const id of ["mc-pop", "mc-exp", "mc-var", "mc-cvar"]) setValue(id, "—");
     $("#mc-exp-sub").textContent = "$ at expiry, ± std. error";
+    $("#mc-pop-sub").textContent = "P&L at expiry > 0, ± std. error";
     $("#mc-strategy-note").textContent = "";
     drawMessage($("#mc-hist-chart"), "No strategy legs. Build a position in Strategy Builder to see its P&L distribution.");
     return;
   }
   setValue("mc-pop", fmt.pct(st.prob_profit, 1));
+  $("#mc-pop-sub").textContent = `P&L at expiry > 0, ± ${fmt.pct(st.prob_profit_std_error, 1)} std. error`;
   setValue("mc-exp", fmt.signedMoney(st.expected_pnl), Math.sign(st.expected_pnl));
   $("#mc-exp-sub").textContent = `$ at expiry, ± ${fmt.money(st.expected_pnl_std_error)} std. error`;
   setValue("mc-var", fmt.signedMoney(st.var), Math.sign(st.var));

@@ -196,7 +196,7 @@
         <div class="alert hidden" data-error="mc" role="alert"></div>
         <div class="notice" id="mc-assumption">—</div>
         <div class="metrics">
-          <div class="metric"><div class="metric-label">Prob. of profit</div><div class="metric-value" id="mc-pop">—</div><div class="metric-sub">P&amp;L at expiry &gt; 0</div></div>
+          <div class="metric"><div class="metric-label">Prob. of profit</div><div class="metric-value" id="mc-pop">—</div><div class="metric-sub" id="mc-pop-sub">P&amp;L at expiry &gt; 0, ± std. error</div></div>
           <div class="metric"><div class="metric-label">Expected P&amp;L</div><div class="metric-value" id="mc-exp">—</div><div class="metric-sub" id="mc-exp-sub">$ at expiry, ± std. error</div></div>
           <div class="metric"><div class="metric-label">VaR 95%</div><div class="metric-value" id="mc-var">—</div><div class="metric-sub">5th percentile P&amp;L, $</div></div>
           <div class="metric"><div class="metric-label">CVaR 95%</div><div class="metric-value" id="mc-cvar">—</div><div class="metric-sub">mean of worst 5%, $</div></div>
@@ -255,6 +255,7 @@
           <h2>Monte Carlo</h2>
           <p>Paths are simulated with exact GBM steps. With <strong>risk-neutral</strong> drift (μ = r), the probabilities are pricing-measure probabilities, not forecasts. With a <strong>custom</strong> drift, they are conditional on that assumed expected return.</p>
           <p>Either way they are model outputs, not guaranteed real-world outcomes. Real returns show fat tails, jumps and changing volatility, which GBM ignores.</p>
+          <p>Probability of profit is the share of paths with P&amp;L above zero. Its standard error, √(p(1 − p)/n), shows how much it would change with a different seed.</p>
           <p>VaR 95% is the 5th percentile of P&amp;L at expiry. CVaR 95% is the average P&amp;L of outcomes at or below it. Both are undiscounted and include the entry premiums without interest.</p>
         </section>
         <section>
