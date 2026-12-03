@@ -44,5 +44,12 @@
 - **Monte Carlo:** exact GBM steps. The mean, the discounted call payoff and the probability of profit each fall within 3 standard errors of theory. CVaR ≤ VaR ≤ mean. (A floating-point case where CVaR exceeded VaR was found and fixed in Phase 3.)
 - **Conventions:** probability of profit counts P&L > 0 strictly. VaR/CVaR are P&L values, so losses are negative. The risk-neutral or custom drift used is labelled with every result.
 
+## Addendum: after deployment
+| # | Finding | Status |
+|---|---|---|
+| M5 | **The first GitHub Actions run failed:** `The version '3.13.3' with architecture 'x64' was not found for Ubuntu 26.04.` `ubuntu-latest` had moved to 26.04, and the workflow requested the exact patch version from `.python-version`, a change made in this review (M3). | **Fixed in `9aced9e`:** `runs-on: ubuntu-24.04`, `python-version: "3.13"`. The CI run on `9aced9e` succeeded. Render's configuration is unchanged. |
+
+**Deployment check:** at <https://optionlab-rwte.onrender.com>, `/api/health` returns 200 and the 50-check browser suite passes with no console errors.
+
 ## Suggested improvement for the author (not implemented)
 Add antithetic variates to `simulate_gbm_paths` in `backend/quant/monte_carlo.py`, a variance-reduction technique. The guidance is in the final message of the review session and in `prompt_log.md`. It is left for the author to implement.

@@ -663,3 +663,48 @@ Report the changes, test results, and commit hash.
 
 ### My review / decisions
 - _To be completed by me._
+
+---
+
+## Prompt 7 — Final submission checks (2026-12-02)
+
+### Prompt (verbatim)
+
+```
+OptionLab is successfully deployed, and GitHub Actions is passing on commit 9aced9e.
+
+Live URL: https://optionlab-rwte.onrender.com
+Repository: https://github.com/YashGupta0823/OptionLab
+
+I am now preparing my final university submission.
+
+Please complete the following:
+
+1. Verify the deployed application's health endpoint and core functionality.
+2. Identify one small but meaningful quantitative code improvement that I can implement manually in approximately 10 minutes. Give me the exact file, relevant existing code, and instructions for implementing and testing it. Do not implement it for me.
+3. Check that SPEC.md, REVIEW.md, README.md, and prompt_log.md are present and accurate.
+4. Ensure that the README contains the correct deployment URL, local installation instructions, features, architecture, and security information. Clearly distinguish AI-generated documentation from sections I need to write.
+5. Check the prompt log for completeness, including actual prompts, implementation decisions, bugs, testing, deployment, and the GitHub Actions fix.
+6. Give me a concise list of anything missing from the documentation.
+7. Run the full test suite.
+8. Append this prompt verbatim to prompt_log.md.
+
+Do not write my personal reflection or fabricate personal contributions.
+
+Do not add any major features or redesign the application. We are finishing the project now.
+
+Keep your response concise and actionable.
+```
+
+### What Claude Code did
+- **CI:** confirmed through the public GitHub API that the "Tests" workflow on `9aced9e` completed with `success` (run 47005302291). This closes the open item in Prompt 6.
+- **Live site:** `/api/health` returned 200 `{"status":"ok"}`. The 50-check Playwright suite in Chrome against https://optionlab-rwte.onrender.com passed 50/50 with no console errors.
+- **Local tests:** **254 passed** (also with `-W error`). The JS syntax check passes.
+- **SPEC.md:** updated the status line to v1.0 deployed. Replaced stale GitHub Pages references (architecture diagram, CORS rationale, M12, the deployment acceptance criterion, phase 7) with the single Render service, each marked *Revised*.
+- **REVIEW.md:** added an addendum: M5, the CI failure and its fix in `9aced9e`, plus the post-deployment check.
+- **README.md:** restructured with the live URL, health check, local install, features, architecture, testing/CI, security, deployment, and model limitations, all marked *(AI-drafted)*. Added empty *(Author)* sections: screenshots, AI usage and my contributions, manual code contribution, reflection.
+- **Suggested a 10-minute improvement for me to implement:** a standard error for the probability of profit in `risk_metrics` (`backend/quant/monte_carlo.py`). It was not implemented by Claude Code.
+- **prompt_log.md check:** all seven prompts are recorded verbatim with decisions, bugs, testing, deployment and the CI fix. My own sections are still empty.
+
+### My review / decisions
+- _To be completed by me._

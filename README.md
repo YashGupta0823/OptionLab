@@ -1,68 +1,137 @@
 # OptionLab
 
-Interactive European options pricing and quantitative risk analytics: Black-Scholes pricing, Greeks, multi-leg strategy P&L, and Monte Carlo simulation, with a dark financial-terminal interface.
+Interactive European options pricing and quantitative risk analytics: Black-Scholes pricing, Greeks, multi-leg strategy P&L and Monte Carlo risk, in a dark financial-terminal interface.
 
 - **Live application:** <https://optionlab-rwte.onrender.com> (Render free tier: the first visit after a period of inactivity can take about a minute)
 - **Repository:** <https://github.com/YashGupta0823/OptionLab>
+- **Health check:** <https://optionlab-rwte.onrender.com/api/health>
 
-> **Status:** core MVP implemented, reviewed ([REVIEW.md](REVIEW.md)) and deployed as one Render web service. See [SPEC.md](SPEC.md) for the design.
+> **Authorship of this README.** Sections marked *(AI-drafted)* were written by Claude Code, the AI assistant used to build this project, and checked against the code. Sections marked *(Author)* are for me to write myself. The full prompt history and the split between AI and human work are in [prompt_log.md](prompt_log.md).
 
-## Run locally
+---
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
+## Features *(AI-drafted)*
 
-python -m backend.app        # API + frontend on http://127.0.0.1:5050
+| View | What it does |
+|---|---|
+| **Options Pricer** | Call and put prices and all five Greeks (Delta, Gamma, Theta per day, Vega and Rho per 1 percentage point). Interactive spot, strike, days to expiry, volatility and rate inputs. P&L chart at expiry and today. |
+| **Strategy Builder** | Seven presets (long call, long put, bull call spread, bear put spread, long straddle, long strangle, iron condor). Add, remove and edit legs. Fixed entry premiums. Contract multiplier. Exact max profit/loss (including unlimited) and breakevens. Position Greeks. Expiry and mark-to-model P&L charts. Spot × volatility scenario heatmap. |
+| **Monte Carlo Risk** | Geometric Brownian motion paths with a chosen number of paths and steps and an optional seed. Risk-neutral or custom drift, clearly labelled. Probability of profit, expected P&L with standard error, 95% VaR and CVaR, P&L histogram. |
+| **Model Notes** | Assumptions, units, edge cases and limitations of the models. |
+
+## Architecture *(AI-drafted)*
+
+```
+Browser (HTML/CSS/vanilla JS + Plotly)  ──JSON──▶  Flask (backend/app.py)  ──▶  backend/quant/*  (NumPy/SciPy)
+   api.js · charts.js · main.js                      routes, validation,          black_scholes.py
+                                                     errors, headers              strategies.py
+                                                                                  monte_carlo.py
+                                                                                  validation.py
 ```
 
-Open <http://127.0.0.1:5050>. Flask serves both the API and the static frontend, so nothing else is needed. The charts load Plotly.js from a CDN, so the browser needs internet access.
+- **All maths lives in `backend/quant`**, as plain functions with no Flask imports (enforced by tests). They take scalars or NumPy arrays, so one call evaluates a whole chart grid.
+- **`backend/app.py`** only parses, validates, calls the quant code and returns JSON. It also serves `frontend/`, so the deployed app is a single origin.
+- **The frontend does no financial calculations.** It keeps the input state, debounces requests, discards stale responses, and draws charts.
+- **The design is stateless:** every request carries all its inputs, with no database or sessions.
 
-Optional: to serve the frontend from a separate static server, keep the backend running and in a second terminal run:
-
-```bash
-cd frontend && python3 -m http.server 8000   # then open http://127.0.0.1:8000
-```
-
-## Tests
-
-```bash
-pytest            # 254 tests: Black-Scholes, strategies, Monte Carlo, API
-```
-
-GitHub Actions runs the same suite on every push and pull request (`.github/workflows/tests.yml`, Ubuntu 24.04, Python 3.13).
-
-## Structure
+Details: [SPEC.md](SPEC.md) (design, maths, API, acceptance criteria).
 
 | Path | Role |
 |---|---|
-| `backend/quant/black_scholes.py` | Prices and Greeks (vectorised, documented edge cases) |
+| `backend/quant/black_scholes.py` | Prices and Greeks (vectorised, documented expiry and zero-volatility limits) |
 | `backend/quant/strategies.py` | Legs, P&L, exact max profit/loss and breakevens, presets |
-| `backend/quant/monte_carlo.py` | GBM paths, VaR/CVaR and probability of profit |
-| `backend/quant/validation.py` | Request validation and limits |
-| `backend/app.py` | Flask routes only (no formulas) |
-| `frontend/` | HTML/CSS/vanilla JS + Plotly. `api.js` (requests), `charts.js` (plots), `main.js` (state and UI) |
+| `backend/quant/monte_carlo.py` | GBM paths, probability of profit, VaR/CVaR |
+| `backend/quant/validation.py` | Request validation and resource limits |
+| `backend/app.py` | Flask routes, error handling, security headers |
+| `frontend/` | `index.html`, `css/styles.css`, `js/api.js` (requests), `js/charts.js` (plots), `js/main.js` (state and UI) |
+| `tests/` | 254 pytest tests: unit, statistical and API |
 
-## Configuration
+## Run locally *(AI-drafted)*
+
+```bash
+git clone https://github.com/YashGupta0823/OptionLab.git
+cd OptionLab
+python3 -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+
+python -m backend.app                # then open http://127.0.0.1:5050
+pytest                               # run the test suite
+```
+
+Requires Python 3.13. The charts load Plotly.js from a CDN, so the browser needs internet access.
+
+Optional: to serve the frontend from a separate static server, keep the backend running and in a second terminal run `cd frontend && python3 -m http.server 8000`, then open <http://127.0.0.1:8000>.
+
+## Testing and CI *(AI-drafted)*
+
+- **254 pytest tests:**
+  - textbook Black-Scholes values, put-call parity, and Greeks vs finite differences;
+  - exact strategy analytics, including tests that fail if long/short is reversed or premiums are double-counted;
+  - Monte Carlo results within 3 standard errors of theory;
+  - API validation, errors, CORS and security headers.
+- **GitHub Actions** (`.github/workflows/tests.yml`, Ubuntu 24.04, Python 3.13) runs pytest and a JavaScript syntax check on every push and pull request.
+- **Browser workflows** were checked with Playwright scripts run locally and against the live site. They are not in CI.
+
+## Security *(AI-drafted)*
+
+- **Input validation:** every API field is checked against explicit ranges (`backend/quant/validation.py`). Errors return HTTP 400 naming the field. Unexpected errors return a generic 500 without a stack trace.
+- **Resource limits:**
+  - Monte Carlo: n_paths ≤ 10,000, n_steps ≤ 365, and n_paths × n_steps ≤ 2,000,000;
+  - at most 8 legs;
+  - request bodies at most 64 KB;
+  - gunicorn timeout 60 s.
+- **Browser protection:**
+  - Content-Security-Policy (scripts only from this origin and the pinned Plotly CDN file);
+  - Subresource Integrity hash on the Plotly script;
+  - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`.
+- **No secrets:** there are no API keys, accounts, cookies or databases. JSON responses never contain NaN or Infinity.
+- **CORS:** off in production (same origin). An allow-list from `ALLOWED_ORIGINS` is used only for local development.
+- **Known limitation:** no per-client rate limiting. See [REVIEW.md](REVIEW.md).
+
+## Deployment *(AI-drafted)*
+
+One Render web service, configured in `render.yaml`:
+
+| Setting | Value |
+|---|---|
+| Build command | `pip install -r requirements.txt` |
+| Start command | `gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile -` |
+| Health check | `/api/health` |
+| Python | `PYTHON_VERSION=3.13.3` (also `.python-version`) |
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PORT` | `5050` | Port for `python -m backend.app` (5000 is taken by AirPlay on macOS) |
-| `ALLOWED_ORIGINS` | localhost:5050 and :8000 | Comma-separated origins allowed by CORS. Not needed in production, where the page and the API share one origin. |
-| `PYTHON_VERSION` | `3.13.3` | Python version on Render (also in `.python-version`) |
+| `PORT` | `5050` locally (Render sets it in production) | Port to listen on |
+| `ALLOWED_ORIGINS` | localhost:5050 and :8000 | CORS allow-list. Not needed in production. |
 
-## Deployment (Render, single web service)
+## Model assumptions and limitations *(AI-drafted)*
 
-Deployed at <https://optionlab-rwte.onrender.com> (health check: <https://optionlab-rwte.onrender.com/api/health>). Flask serves both the API and the frontend, so the whole app is one Render web service. `render.yaml` contains the full configuration:
-- **Build:** `pip install -r requirements.txt`
-- **Start:** `gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile -`
-- **Health check:** `/api/health`
+- **Models:** Black-Scholes for European options with no dividends, constant volatility and rate, and T = days ÷ 365. Monte Carlo uses GBM, which has no jumps or fat tails.
+- **Monte Carlo probabilities are model outputs:** risk-neutral by default, or conditional on a drift you choose. They are not forecasts.
+- **Strategies:** all legs share one expiry. There are no stock legs, American options or volatility smile.
+- **Purpose:** education and analysis only. This is not trading advice.
 
-On the free tier the service sleeps when idle, so the first visit can take about a minute.
+## Documentation *(AI-drafted)*
 
-## Documentation
 - [SPEC.md](SPEC.md): architecture, maths, API, acceptance criteria, testing strategy
-- [prompt_log.md](prompt_log.md): record of AI prompts and human decisions
+- [REVIEW.md](REVIEW.md): final code review findings and fixes
+- [prompt_log.md](prompt_log.md): every prompt given to the AI, what it did, and my decisions
 
-Model outputs are for education and analysis. They are not forecasts or trading advice.
+---
+
+## Screenshots *(Author)*
+
+_To be added by me (images saved in `docs/`)._
+
+## AI usage and my contributions *(Author)*
+
+_To be written by me. A summary of how I used Claude Code, what I decided, reviewed, tested and changed myself, with links to the relevant prompt_log.md entries._
+
+## My manual code contribution *(Author)*
+
+_To be written by me after implementing it: what I changed, why, and how I tested it._
+
+## Reflection *(Author)*
+
+_To be written by me._

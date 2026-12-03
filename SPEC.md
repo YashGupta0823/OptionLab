@@ -1,6 +1,6 @@
 # OptionLab — Technical Specification
 
-**Status:** Draft v0.1 (initialization phase, written before any application code)
+**Status:** v1.0 — implemented and deployed at <https://optionlab-rwte.onrender.com>. Written as Draft v0.1 before any code. Sections that changed during implementation are marked *As implemented* or *Revised*.
 **Purpose:** Interactive European options pricing and risk analytics web application, built for the *Effective Coding with AI* university project.
 
 ---
@@ -26,7 +26,7 @@
 
 ```
 ┌──────────────────────────────┐        HTTPS / JSON        ┌───────────────────────────────┐
-│  Frontend (GitHub Pages)     │  ───────────────────────▶  │  Backend (Render)             │
+│  Frontend (served by Flask)  │  ───────────────────────▶  │  Backend (Render)             │
 │  index.html                  │                            │  backend/app.py   (Flask)     │
 │  css/styles.css              │  ◀───────────────────────  │    │ validate → call → JSON   │
 │  js/main.js   UI + state     │                            │    ▼                          │
@@ -81,7 +81,7 @@ OptionLab/
 | Maths in Python, not JS | Uses NumPy/SciPy as the brief requires; testable with pytest. | Every slider change is a network round trip; mitigated by debouncing (~150 ms). |
 | Stateless JSON API | Each request carries all inputs, so no sessions/DB; trivial to deploy and test. | Strategy legs are resent on each request (payloads are tiny). |
 | Vectorised NumPy functions | One `bs_price` call evaluates a whole spot grid for a P&L chart. | Must be careful with array broadcasting; covered by tests. |
-| Manual CORS header (no `flask-cors`) | Frontend and backend are on different origins; one `after_request` hook (~5 lines) avoids a dependency. | Must configure allowed origin via an environment variable. |
+| Manual CORS header (no `flask-cors`) | One `after_request` hook avoids a dependency. *Revised:* deployed as one Render service (same origin), so CORS is only needed for the optional local static server. | Allowed origins come from the `ALLOWED_ORIGINS` environment variable. |
 | Vanilla JS + Plotly from CDN | No build tooling, no `node_modules`. | Must keep JS modular by convention (three files with clear roles). |
 | `gunicorn` | Production WSGI server Render expects; Flask's dev server is not for production. | One extra runtime dependency. |
 
@@ -175,7 +175,7 @@ $$S_{t+\Delta t} = S_t \exp\!\left[\left(\mu - \tfrac12\sigma^2\right)\Delta t +
 | M9 | Monte Carlo strategy risk | Probability of profit, expected P&L, VaR/CVaR 95% |
 | M10 | Dark terminal-style UI | Responsive enough for a laptop screen |
 | M11 | Tests + CI | pytest suite run by GitHub Actions on push/PR |
-| M12 | Deployment | Frontend on GitHub Pages, backend on Render |
+| M12 | Deployment | One Render web service: Flask serves frontend and API (*revised* from GitHub Pages + Render) |
 
 ### 5.2 Optional enhancements (only after the MVP is complete and tested)
 | Priority | Enhancement |
@@ -294,7 +294,7 @@ Errors return `400 {"error": "<human-readable message>"}`. Unexpected failures r
 - Changing any slider updates the price, Greeks, and chart without a page reload.
 - Selecting a preset populates the legs table and updates all strategy outputs.
 - A backend error is shown to the user as a message, never as a silent failure.
-- The page loads and works from GitHub Pages against the Render backend.
+- The page loads and works from the deployed Render service (same origin as the API).
 
 **Engineering**
 - `pytest` passes locally and in GitHub Actions on every push to `main`.
@@ -335,5 +335,5 @@ Approach: write the tests for each `quant` module alongside the module (test-fir
 4. `validation.py` + `app.py` endpoints + API tests
 5. GitHub Actions CI
 6. Frontend: layout & theme → pricing panel → strategy builder → Monte Carlo panel
-7. Deployment (Render + GitHub Pages), README, screenshots
+7. Deployment (single Render web service), README, screenshots
 8. Optional enhancements from §5.2, in priority order
